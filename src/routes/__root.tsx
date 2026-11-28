@@ -1,4 +1,4 @@
-import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -9,7 +9,7 @@ import '../styles.css'
 
 const siteName = '5 «В» — сайт класса'
 const siteDescription =
-  'Сайт 5 «В» класса: домашнее задание на завтра, всё ДЗ и новости класса — прямо из общих Google Таблиц'
+  'Сайт 5 «В» класса: расписание, домашнее задание, всё ДЗ и новости — прямо из общих Google Таблиц'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -47,7 +47,7 @@ export const Route = createRootRoute({
       { name: 'theme-color', content: '#2f4fb3' },
     ],
     links: [
-      { rel: 'icon', type: 'image/svg+xml', href: `${import.meta.env.BASE_URL}favicon.svg` },
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       {
         rel: 'preconnect',
@@ -60,17 +60,24 @@ export const Route = createRootRoute({
       },
     ],
   }),
+  shellComponent: RootDocument,
   notFoundComponent: NotFoundPage,
-  component: RootLayout,
 })
 
-function RootLayout() {
+function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <TooltipProvider>
-      <SiteTabs />
-      <Outlet />
-      <Toaster />
-    </TooltipProvider>
+    <html lang="ru">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <TooltipProvider>
+          <SiteTabs />
+          {children}
+        </TooltipProvider>
+        <Toaster />
+        <Scripts />
+      </body>
+    </html>
   )
 }
-

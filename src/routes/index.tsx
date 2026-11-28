@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CalendarDays, Info, NotebookPen, Sparkles } from 'lucide-react'
 
@@ -10,6 +11,8 @@ import { NewsCard } from '@/components/news/news-card'
 import { getHomework } from '@/lib/homework.functions'
 import { getNews } from '@/lib/news.functions'
 import { daysBetween, doneKey, todayIso } from '@/lib/homework'
+import { lessonWord, tomorrowWeekday, weekdayLabel, type ScheduleLesson } from '@/lib/schedule'
+import { getSchedule } from '@/lib/schedule.functions'
 
 export const Route = createFileRoute('/')({
   // One sheet being unavailable should not break the whole home page.
@@ -41,8 +44,39 @@ function whenLabel(date: string, today: string): string {
 
 function Home() {
   const { homework, news } = Route.useLoaderData()
+  const [scheduleItems, setScheduleItems] = useState<ScheduleLesson[]>([])
+  const [scheduleLoadError, setScheduleLoadError] = useState(false)
   const { done, toggle } = useDone()
   const today = todayIso()
+
+  useEffect(() => {
+    let active = true
+    const updateSchedule = async () => {
+      try {
+        const latest = await getSchedule()
+        if (active) {
+          setScheduleItems(latest.items)
+          setScheduleLoadError(false)
+        }
+      } catch {
+        if (active) setScheduleLoadError(true)
+        // Keep the last known count if the spreadsheet is temporarily unavailable.
+      }
+    }
+    void updateSchedule()
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') void updateSchedule()
+    }, 2 * 60 * 1000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void updateSchedule()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      active = false
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   const items = homework?.items ?? []
   const future = items.filter((i) => i.date && i.date > today)
@@ -50,6 +84,17 @@ function Home() {
   const nextItems = nextDate ? future.filter((i) => i.date === nextDate) : []
   const left = nextItems.filter((i) => !done[doneKey(i)]).length
   const latestNews = (news?.items ?? []).slice(0, 3)
+  const tomorrow = tomorrowWeekday(today)
+  const tomorrowCount =
+    scheduleItems.length > 0
+      ? scheduleItems.filter((item) => item.day === tomorrow).length
+      : null
+  const tomorrowTitle =
+    tomorrowCount === null
+      ? scheduleLoadError ? 'Расписание недоступно' : 'Расписание на завтра'
+      : tomorrowCount === 0
+        ? 'Завтра уроков нет'
+        : `Завтра ${tomorrowCount} ${lessonWord(tomorrowCount)}`
 
   return (
     <div className="paper min-h-screen">
@@ -66,17 +111,29 @@ function Home() {
             <span className="marker px-1">{longDate.format(new Date(today))}</span>
           </p>
           <p className="mt-4 max-w-reading text-lg leading-relaxed text-foreground/85">
-            Здесь всё самое нужное для нашего класса: домашнее задание на завтра, весь список
-            ДЗ и свежие новости.
+            Здесь всё самое нужное для нашего класса: расписание, домашнее задание, весь список ДЗ
+            и свежие новости.
           </p>
         </header>
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <QuickLink
             to="/homework"
             icon={<NotebookPen className="size-6" aria-hidden />}
             title="Смотрите всё ДЗ"
             text="Задания по дням и предметам, с галочками «сделал»"
+          />
+          <QuickLink
+            to="/schedule"
+            icon={<CalendarDays className="size-6" aria-hidden />}
+            title={tomorrowTitle}
+            text={
+              tomorrowCount === null
+                ? scheduleLoadError
+                  ? `${weekdayLabel(tomorrow)} · Проверь доступ к Google Таблице`
+                  : `${weekdayLabel(tomorrow)} · Количество уроков появится после заполнения таблицы`
+                : `${weekdayLabel(tomorrow)} · Расписание на всю неделю`
+            }
           />
           <QuickLink
             to="/news"
@@ -168,7 +225,7 @@ function QuickLink({
   title,
   text,
 }: {
-  to: '/homework' | '/news'
+  to: '/homework' | '/news' | '/schedule'
   icon: React.ReactNode
   title: string
   text: string
@@ -208,7 +265,8 @@ function HomeSkeleton() {
         <Skeleton className="h-4 w-28" />
         <Skeleton className="mt-3 h-20 w-80" />
         <Skeleton className="mt-3 h-6 w-56" />
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-24 rounded-2xl" />
           <Skeleton className="h-24 rounded-2xl" />
           <Skeleton className="h-24 rounded-2xl" />
         </div>

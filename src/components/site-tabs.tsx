@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-  ChevronsDown,
-  ChevronsUp,
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
   House,
   Info,
   Moon,
@@ -13,10 +14,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-const TABS: Array<{ to: '/' | '/homework' | '/news'; label: string; icon: LucideIcon }> = [
+const TABS: Array<{ to: '/' | '/homework' | '/news' | '/schedule'; label: string; icon: LucideIcon }> = [
   { to: '/', label: 'Главная', icon: House },
   { to: '/homework', label: 'Всё ДЗ', icon: NotebookPen },
   { to: '/news', label: 'Информация', icon: Info },
+  { to: '/schedule', label: 'Расписание', icon: CalendarDays },
 ]
 
 type ThemeMode = 'light' | 'dark' | 'system'
@@ -323,9 +325,9 @@ export function SiteTabs() {
           }`}
         >
           {menuCollapsed ? (
-            <ChevronsUp className="size-5" aria-hidden />
+            <ChevronUp className="size-5" aria-hidden />
           ) : (
-            <ChevronsDown className="size-5" aria-hidden />
+            <ChevronDown className="size-5" aria-hidden />
           )}
         </button>
       </div>
