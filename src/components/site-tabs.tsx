@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-<<<<<<< HEAD
   CalendarDays,
-=======
->>>>>>> f18ceabe219daa23f899b72e34edc5ac914aa411
   ChevronDown,
   ChevronUp,
   House,
