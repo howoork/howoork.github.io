@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-  ChevronsDown,
-  ChevronsUp,
+  ChevronDown,
+  ChevronUp,
   House,
   Info,
   Moon,
@@ -323,9 +323,9 @@ export function SiteTabs() {
           }`}
         >
           {menuCollapsed ? (
-            <ChevronsUp className="size-5" aria-hidden />
+            <ChevronUp className="size-5" aria-hidden />
           ) : (
-            <ChevronsDown className="size-5" aria-hidden />
+            <ChevronDown className="size-5" aria-hidden />
           )}
         </button>
       </div>
