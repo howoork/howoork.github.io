@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
+  ChevronsDown,
+  ChevronsUp,
   House,
   Info,
   Moon,
