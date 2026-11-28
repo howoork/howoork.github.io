@@ -158,3 +158,111 @@ code {
 .marker {
   background: linear-gradient(transparent 55%, var(--accent) 55%, var(--accent) 90%, transparent 90%);
 }
+
+/* Optional appearance settings controlled from the theme toolbar. */
+:root[data-accent='green'] {
+  --primary: oklch(0.48 0.15 153);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.045 153);
+  --secondary-foreground: oklch(0.32 0.1 153);
+  --ring: oklch(0.58 0.15 153);
+}
+
+.dark[data-accent='green'] {
+  --primary: oklch(0.72 0.14 153);
+  --primary-foreground: oklch(0.18 0.04 153);
+  --secondary: oklch(0.31 0.055 153);
+  --secondary-foreground: oklch(0.92 0.025 153);
+  --ring: oklch(0.72 0.14 153);
+}
+
+:root[data-accent='purple'] {
+  --primary: oklch(0.5 0.17 300);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.035 300);
+  --secondary-foreground: oklch(0.34 0.1 300);
+  --ring: oklch(0.62 0.16 300);
+}
+
+.dark[data-accent='purple'] {
+  --primary: oklch(0.73 0.13 300);
+  --primary-foreground: oklch(0.2 0.04 300);
+  --secondary: oklch(0.32 0.05 300);
+  --secondary-foreground: oklch(0.92 0.025 300);
+  --ring: oklch(0.73 0.13 300);
+}
+
+:root[data-accent='orange'] {
+  --primary: oklch(0.62 0.16 55);
+  --primary-foreground: oklch(0.16 0.035 55);
+  --secondary: oklch(0.96 0.045 75);
+  --secondary-foreground: oklch(0.36 0.1 55);
+  --ring: oklch(0.68 0.16 55);
+}
+
+.dark[data-accent='orange'] {
+  --primary: oklch(0.78 0.14 75);
+  --primary-foreground: oklch(0.22 0.045 55);
+  --secondary: oklch(0.33 0.055 65);
+  --secondary-foreground: oklch(0.94 0.025 75);
+  --ring: oklch(0.78 0.14 75);
+}
+
+:root[data-text-size='small'] {
+  font-size: 15px;
+}
+
+:root[data-text-size='normal'] {
+  font-size: 16px;
+}
+
+:root[data-text-size='large'] {
+  font-size: 18px;
+}
+
+.compact-mode .paper .gap-8,
+.compact-mode .paper .gap-y-8 {
+  gap: 1.25rem;
+}
+
+.compact-mode .paper .gap-6,
+.compact-mode .paper .gap-y-6 {
+  gap: 1rem;
+}
+
+.compact-mode .paper .p-6 {
+  padding: 1rem;
+}
+
+.compact-mode .paper .p-5 {
+  padding: 0.875rem;
+}
+
+.compact-mode .paper .pt-8 {
+  padding-top: 1.5rem;
+}
+
+.compact-mode .paper .pb-16 {
+  padding-bottom: 3rem;
+}
+
+.compact-mode .paper .mt-14 {
+  margin-top: 2rem;
+}
+
+.compact-mode .paper .mt-12 {
+  margin-top: 1.75rem;
+}
+
+.compact-mode .paper .mt-8 {
+  margin-top: 1.25rem;
+}
+
+.reduce-site-motion *,
+.reduce-site-motion *::before,
+.reduce-site-motion *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

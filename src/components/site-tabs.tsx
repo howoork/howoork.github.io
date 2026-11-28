@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { House, Info, Moon, NotebookPen, Sun, type LucideIcon } from 'lucide-react'
+import {
+  Check,
+  House,
+  Info,
+  Moon,
+  NotebookPen,
+  Settings2,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react'
 
 const TABS: Array<{ to: '/' | '/homework' | '/news'; label: string; icon: LucideIcon }> = [
   { to: '/', label: 'Главная', icon: House },
@@ -8,41 +17,121 @@ const TABS: Array<{ to: '/' | '/homework' | '/news'; label: string; icon: Lucide
   { to: '/news', label: 'Информация', icon: Info },
 ]
 
-type Theme = 'light' | 'dark'
-const THEME_STORAGE_KEY = 'vclass-theme'
+type ThemeMode = 'light' | 'dark' | 'system'
+type ResolvedTheme = 'light' | 'dark'
+type AccentColor = 'blue' | 'green' | 'purple' | 'orange'
+type TextSize = 'small' | 'normal' | 'large'
 
-function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark')
-  document.documentElement.style.colorScheme = theme
+const THEME_STORAGE_KEY = 'vclass-theme'
+const SETTINGS_STORAGE_KEY = 'vclass-appearance-settings'
+
+const ACCENT_COLORS: Array<{ value: AccentColor; label: string; color: string }> = [
+  { value: 'blue', label: 'Синий', color: '#3979d8' },
+  { value: 'green', label: 'Зелёный', color: '#249b68' },
+  { value: 'purple', label: 'Фиолетовый', color: '#9460ce' },
+  { value: 'orange', label: 'Оранжевый', color: '#df8b32' },
+]
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'light' || value === 'dark' || value === 'system'
 }
 
-/** Tab bar and appearance switch shown at the top of every page. */
-export function SiteTabs() {
-  const [theme, setTheme] = useState<Theme>('light')
+function isAccentColor(value: unknown): value is AccentColor {
+  return value === 'blue' || value === 'green' || value === 'purple' || value === 'orange'
+}
 
-  // Light is the default. Restore the visitor's last selection after hydration.
+function isTextSize(value: unknown): value is TextSize {
+  return value === 'small' || value === 'normal' || value === 'large'
+}
+
+/** Tab bar, theme switch and expandable appearance settings. */
+export function SiteTabs() {
+  const [themeMode, setThemeMode] = useState<ThemeMode>('light')
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light')
+  const [accentColor, setAccentColor] = useState<AccentColor>('blue')
+  const [textSize, setTextSize] = useState<TextSize>('normal')
+  const [compactMode, setCompactMode] = useState(false)
+  const [animationsEnabled, setAnimationsEnabled] = useState(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsReady, setSettingsReady] = useState(false)
+
+  // Restore saved preferences after hydration. The old theme key is kept compatible.
   useEffect(() => {
-    let savedTheme: string | null = null
+    let saved: Record<string, unknown> = {}
+    let legacyTheme: string | null = null
+
     try {
-      savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+      const rawSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
+      if (rawSettings) {
+        const parsed: unknown = JSON.parse(rawSettings)
+        if (parsed && typeof parsed === 'object') saved = parsed as Record<string, unknown>
+      }
+      legacyTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
     } catch {
-      // Storage can be unavailable in private or restricted browser contexts.
+      // Settings remain usable for this visit if browser storage is unavailable.
     }
 
-    const initialTheme: Theme = savedTheme === 'dark' ? 'dark' : 'light'
-    setTheme(initialTheme)
-    applyTheme(initialTheme)
+    const storedTheme = isThemeMode(saved.themeMode)
+      ? saved.themeMode
+      : isThemeMode(legacyTheme)
+        ? legacyTheme
+        : 'light'
+
+    setThemeMode(storedTheme)
+    if (isAccentColor(saved.accentColor)) setAccentColor(saved.accentColor)
+    if (isTextSize(saved.textSize)) setTextSize(saved.textSize)
+    if (typeof saved.compactMode === 'boolean') setCompactMode(saved.compactMode)
+    if (typeof saved.animationsEnabled === 'boolean') {
+      setAnimationsEnabled(saved.animationsEnabled)
+    }
+    setSettingsReady(true)
   }, [])
 
-  function changeTheme(nextTheme: Theme) {
-    setTheme(nextTheme)
-    applyTheme(nextTheme)
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme)
-    } catch {
-      // The switch still works for this page view when storage is unavailable.
+  // Apply the selected appearance. System mode tracks OS theme changes live.
+  useEffect(() => {
+    if (!settingsReady) return
+
+    const root = document.documentElement
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+    const applySettings = () => {
+      const nextTheme: ResolvedTheme =
+        themeMode === 'system' ? (mediaQuery.matches ? 'dark' : 'light') : themeMode
+
+      root.classList.toggle('dark', nextTheme === 'dark')
+      root.style.colorScheme = nextTheme
+      root.dataset.accent = accentColor
+      root.dataset.textSize = textSize
+      root.classList.toggle('compact-mode', compactMode)
+      root.classList.toggle('reduce-site-motion', !animationsEnabled)
+      setResolvedTheme(nextTheme)
     }
-  }
+
+    applySettings()
+    mediaQuery.addEventListener('change', applySettings)
+    return () => mediaQuery.removeEventListener('change', applySettings)
+  }, [settingsReady, themeMode, accentColor, textSize, compactMode, animationsEnabled])
+
+  // Persist all preferences together, while retaining the legacy theme key.
+  useEffect(() => {
+    if (!settingsReady) return
+
+    try {
+      window.localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify({
+          themeMode,
+          accentColor,
+          textSize,
+          compactMode,
+          animationsEnabled,
+        }),
+      )
+      window.localStorage.setItem(THEME_STORAGE_KEY, themeMode)
+    } catch {
+      // The settings still work for this page view when storage is unavailable.
+    }
+  }, [settingsReady, themeMode, accentColor, textSize, compactMode, animationsEnabled])
 
   return (
     <div className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
@@ -63,7 +152,7 @@ export function SiteTabs() {
         ))}
       </nav>
 
-      <div className="mx-auto flex max-w-content justify-center px-2 pb-3 sm:px-6">
+      <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-3 sm:px-6">
         <div
           role="group"
           aria-label="Тема оформления"
@@ -71,10 +160,10 @@ export function SiteTabs() {
         >
           <button
             type="button"
-            aria-pressed={theme === 'light'}
-            onClick={() => changeTheme('light')}
+            aria-pressed={resolvedTheme === 'light'}
+            onClick={() => setThemeMode('light')}
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-              theme === 'light'
+              resolvedTheme === 'light'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
@@ -84,10 +173,10 @@ export function SiteTabs() {
           </button>
           <button
             type="button"
-            aria-pressed={theme === 'dark'}
-            onClick={() => changeTheme('dark')}
+            aria-pressed={resolvedTheme === 'dark'}
+            onClick={() => setThemeMode('dark')}
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-              theme === 'dark'
+              resolvedTheme === 'dark'
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
@@ -95,8 +184,147 @@ export function SiteTabs() {
             <Moon className="size-4" aria-hidden />
             Тёмная
           </button>
+          <button
+            type="button"
+            aria-label="Дополнительные настройки оформления"
+            aria-expanded={settingsOpen}
+            aria-controls="appearance-settings"
+            title="Дополнительные настройки"
+            onClick={() => setSettingsOpen((open) => !open)}
+            className={`ml-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+              settingsOpen
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <Settings2 className="size-4" aria-hidden />
+          </button>
         </div>
+
+        {settingsOpen && (
+          <section
+            id="appearance-settings"
+            aria-label="Дополнительные настройки оформления"
+            className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
+          >
+            <div className="mb-4 text-center">
+              <h2 className="text-base font-extrabold">Дополнительные настройки</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Настройте внешний вид сайта под себя
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+              <label className="block text-sm font-bold">
+                Режим темы
+                <select
+                  value={themeMode}
+                  onChange={(event) => setThemeMode(event.target.value as ThemeMode)}
+                  className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="system">Автоматически (по устройству)</option>
+                  <option value="light">Всегда светлая</option>
+                  <option value="dark">Всегда тёмная</option>
+                </select>
+              </label>
+
+              <label className="block text-sm font-bold">
+                Размер текста
+                <select
+                  value={textSize}
+                  onChange={(event) => setTextSize(event.target.value as TextSize)}
+                  className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="small">Маленький</option>
+                  <option value="normal">Обычный</option>
+                  <option value="large">Большой</option>
+                </select>
+              </label>
+
+              <fieldset>
+                <legend className="text-sm font-bold">Цвет оформления</legend>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {ACCENT_COLORS.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-label={item.label}
+                      aria-pressed={accentColor === item.value}
+                      title={item.label}
+                      onClick={() => setAccentColor(item.value)}
+                      className={`inline-flex size-9 items-center justify-center rounded-full border-2 transition-transform outline-none hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+                        accentColor === item.value
+                          ? 'border-foreground ring-2 ring-ring ring-offset-2 ring-offset-card'
+                          : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: item.color }}
+                    >
+                      {accentColor === item.value && (
+                        <Check className="size-4 text-white drop-shadow" aria-hidden />
+                      )}
+                    </button>
+                  ))}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {ACCENT_COLORS.find((item) => item.value === accentColor)?.label}
+                  </span>
+                </div>
+              </fieldset>
+
+              <div className="flex flex-col gap-3">
+                <PreferenceSwitch
+                  label="Компактный режим"
+                  description="Меньше отступов, больше информации на экране"
+                  checked={compactMode}
+                  onChange={setCompactMode}
+                />
+                <PreferenceSwitch
+                  label="Анимации"
+                  description="Можно отключить плавные эффекты"
+                  checked={animationsEnabled}
+                  onChange={setAnimationsEnabled}
+                />
+              </div>
+            </div>
+          </section>
+        )}
       </div>
+    </div>
+  )
+}
+
+function PreferenceSwitch({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string
+  description: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{label}</p>
+        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{description}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+          checked ? 'bg-primary' : 'bg-muted-foreground/35'
+        }`}
+      >
+        <span
+          className={`inline-block size-4 rounded-full bg-white shadow-sm transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
     </div>
   )
 }
