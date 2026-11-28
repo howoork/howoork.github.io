@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
+  ChevronsDown,
+  ChevronsUp,
   House,
   Info,
   Moon,
@@ -53,6 +55,7 @@ export function SiteTabs() {
   const [compactMode, setCompactMode] = useState(false)
   const [animationsEnabled, setAnimationsEnabled] = useState(true)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [menuCollapsed, setMenuCollapsed] = useState(false)
   const [settingsReady, setSettingsReady] = useState(false)
 
   // Restore saved preferences after hydration. The old theme key is kept compatible.
@@ -152,12 +155,20 @@ export function SiteTabs() {
         ))}
       </nav>
 
-      <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-3 sm:px-6">
+      <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
         <div
-          role="group"
-          aria-label="Тема оформления"
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-sm"
+          id="appearance-menu"
+          className="w-full overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+          style={{ maxHeight: menuCollapsed ? 0 : 1000, opacity: menuCollapsed ? 0 : 1 }}
+          aria-hidden={menuCollapsed}
+          inert={menuCollapsed}
         >
+          <div className="flex flex-col items-center">
+            <div
+              role="group"
+              aria-label="Тема оформления"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-sm"
+            >
           <button
             type="button"
             aria-pressed={resolvedTheme === 'light'}
@@ -199,10 +210,10 @@ export function SiteTabs() {
           >
             <Settings2 className="size-4" aria-hidden />
           </button>
-        </div>
+            </div>
 
-        {settingsOpen && (
-          <section
+            {settingsOpen && (
+              <section
             id="appearance-settings"
             aria-label="Дополнительные настройки оформления"
             className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
@@ -285,8 +296,26 @@ export function SiteTabs() {
                 />
               </div>
             </div>
-          </section>
-        )}
+              </section>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label={menuCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
+          aria-expanded={!menuCollapsed}
+          aria-controls="appearance-menu"
+          title={menuCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
+          onClick={() => setMenuCollapsed((collapsed) => !collapsed)}
+          className="mt-1 inline-flex h-7 w-14 items-center justify-center rounded-full border border-border bg-card/75 text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+        >
+          {menuCollapsed ? (
+            <ChevronsUp className="size-5" aria-hidden />
+          ) : (
+            <ChevronsDown className="size-5" aria-hidden />
+          )}
+        </button>
       </div>
     </div>
   )

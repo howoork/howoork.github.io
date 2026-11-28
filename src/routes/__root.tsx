@@ -47,7 +47,7 @@ export const Route = createRootRoute({
       { name: 'theme-color', content: '#2f4fb3' },
     ],
     links: [
-      { rel: 'icon', type: 'image/svg+xml', href: '/howork/favicon.svg' },
+      { rel: 'icon', type: 'image/svg+xml', href: `${import.meta.env.BASE_URL}favicon.svg` },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       {
         rel: 'preconnect',
