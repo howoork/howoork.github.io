@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
+  ChevronsDown,
+  ChevronsUp,
   House,
   Info,
   Moon,
@@ -137,178 +137,170 @@ export function SiteTabs() {
   }, [settingsReady, themeMode, accentColor, textSize, compactMode, animationsEnabled])
 
   return (
-    <div
-      className={`sticky top-0 z-40 transition-colors duration-300 motion-reduce:transition-none ${
-        menuCollapsed
-          ? 'border-b-0 bg-transparent shadow-none backdrop-blur-0'
-          : 'border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75'
-      }`}
-    >
-      {/* Everything in the top menu is inside this animated region. */}
-      <div
-        id="appearance-menu"
-        className="w-full overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out motion-reduce:transition-none"
-        style={{ maxHeight: menuCollapsed ? 0 : 1000, opacity: menuCollapsed ? 0 : 1 }}
-        aria-hidden={menuCollapsed}
-        inert={menuCollapsed}
+    <div className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <nav
+        aria-label="Разделы сайта"
+        className="mx-auto flex max-w-content gap-1 px-2 py-2 sm:gap-2 sm:px-6"
       >
-        <nav
-          aria-label="Разделы сайта"
-          className="mx-auto flex max-w-content gap-1 px-2 py-2 sm:gap-2 sm:px-6"
-        >
-          {TABS.map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              activeOptions={{ exact: true }}
-              className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
-            >
-              <Icon className="size-5 shrink-0" aria-hidden />
-              <span>{label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
-          <div
-            role="group"
-            aria-label="Тема оформления"
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-sm"
+        {TABS.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: true }}
+            className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
           >
-            <button
-              type="button"
-              aria-pressed={resolvedTheme === 'light'}
-              onClick={() => setThemeMode('light')}
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-                resolvedTheme === 'light'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
+            <Icon className="size-5 shrink-0" aria-hidden />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
+        <div
+          id="appearance-menu"
+          className="w-full overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+          style={{ maxHeight: menuCollapsed ? 0 : 1000, opacity: menuCollapsed ? 0 : 1 }}
+          aria-hidden={menuCollapsed}
+          inert={menuCollapsed}
+        >
+          <div className="flex flex-col items-center">
+            <div
+              role="group"
+              aria-label="Тема оформления"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-sm"
             >
-              <Sun className="size-4" aria-hidden />
-              Светлая
-            </button>
-            <button
-              type="button"
-              aria-pressed={resolvedTheme === 'dark'}
-              onClick={() => setThemeMode('dark')}
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-                resolvedTheme === 'dark'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <Moon className="size-4" aria-hidden />
-              Тёмная
-            </button>
-            <button
-              type="button"
-              aria-label="Дополнительные настройки оформления"
-              aria-expanded={settingsOpen}
-              aria-controls="appearance-settings"
-              title="Дополнительные настройки"
-              onClick={() => setSettingsOpen((open) => !open)}
-              className={`ml-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                settingsOpen
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <Settings2 className="size-4" aria-hidden />
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-pressed={resolvedTheme === 'light'}
+            onClick={() => setThemeMode('light')}
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
+              resolvedTheme === 'light'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <Sun className="size-4" aria-hidden />
+            Светлая
+          </button>
+          <button
+            type="button"
+            aria-pressed={resolvedTheme === 'dark'}
+            onClick={() => setThemeMode('dark')}
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
+              resolvedTheme === 'dark'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <Moon className="size-4" aria-hidden />
+            Тёмная
+          </button>
+          <button
+            type="button"
+            aria-label="Дополнительные настройки оформления"
+            aria-expanded={settingsOpen}
+            aria-controls="appearance-settings"
+            title="Дополнительные настройки"
+            onClick={() => setSettingsOpen((open) => !open)}
+            className={`ml-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+              settingsOpen
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <Settings2 className="size-4" aria-hidden />
+          </button>
+            </div>
 
-          {settingsOpen && (
-            <section
-              id="appearance-settings"
-              aria-label="Дополнительные настройки оформления"
-              className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
-            >
-              <div className="mb-4 text-center">
-                <h2 className="text-base font-extrabold">Дополнительные настройки</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Настройте внешний вид сайта под себя
-                </p>
-              </div>
+            {settingsOpen && (
+              <section
+            id="appearance-settings"
+            aria-label="Дополнительные настройки оформления"
+            className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
+          >
+            <div className="mb-4 text-center">
+              <h2 className="text-base font-extrabold">Дополнительные настройки</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Настройте внешний вид сайта под себя
+              </p>
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
-                <label className="block text-sm font-bold">
-                  Режим темы
-                  <select
-                    value={themeMode}
-                    onChange={(event) => setThemeMode(event.target.value as ThemeMode)}
-                    className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <option value="system">Автоматически (по устройству)</option>
-                    <option value="light">Всегда светлая</option>
-                    <option value="dark">Всегда тёмная</option>
-                  </select>
-                </label>
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+              <label className="block text-sm font-bold">
+                Режим темы
+                <select
+                  value={themeMode}
+                  onChange={(event) => setThemeMode(event.target.value as ThemeMode)}
+                  className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="system">Автоматически (по устройству)</option>
+                  <option value="light">Всегда светлая</option>
+                  <option value="dark">Всегда тёмная</option>
+                </select>
+              </label>
 
-                <label className="block text-sm font-bold">
-                  Размер текста
-                  <select
-                    value={textSize}
-                    onChange={(event) => setTextSize(event.target.value as TextSize)}
-                    className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <option value="small">Маленький</option>
-                    <option value="normal">Обычный</option>
-                    <option value="large">Большой</option>
-                  </select>
-                </label>
+              <label className="block text-sm font-bold">
+                Размер текста
+                <select
+                  value={textSize}
+                  onChange={(event) => setTextSize(event.target.value as TextSize)}
+                  className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-semibold text-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <option value="small">Маленький</option>
+                  <option value="normal">Обычный</option>
+                  <option value="large">Большой</option>
+                </select>
+              </label>
 
-                <fieldset>
-                  <legend className="text-sm font-bold">Цвет оформления</legend>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {ACCENT_COLORS.map((item) => (
-                      <button
-                        key={item.value}
-                        type="button"
-                        aria-label={item.label}
-                        aria-pressed={accentColor === item.value}
-                        title={item.label}
-                        onClick={() => setAccentColor(item.value)}
-                        className={`inline-flex size-9 items-center justify-center rounded-full border-2 transition-transform outline-none hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                          accentColor === item.value
-                            ? 'border-foreground ring-2 ring-ring ring-offset-2 ring-offset-card'
-                            : 'border-transparent'
-                        }`}
-                        style={{ backgroundColor: item.color }}
-                      >
-                        {accentColor === item.value && (
-                          <Check className="size-4 text-white drop-shadow" aria-hidden />
-                        )}
-                      </button>
-                    ))}
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      {ACCENT_COLORS.find((item) => item.value === accentColor)?.label}
-                    </span>
-                  </div>
-                </fieldset>
-
-                <div className="flex flex-col gap-3">
-                  <PreferenceSwitch
-                    label="Компактный режим"
-                    description="Меньше отступов, больше информации на экране"
-                    checked={compactMode}
-                    onChange={setCompactMode}
-                  />
-                  <PreferenceSwitch
-                    label="Анимации"
-                    description="Можно отключить плавные эффекты"
-                    checked={animationsEnabled}
-                    onChange={setAnimationsEnabled}
-                  />
+              <fieldset>
+                <legend className="text-sm font-bold">Цвет оформления</legend>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {ACCENT_COLORS.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-label={item.label}
+                      aria-pressed={accentColor === item.value}
+                      title={item.label}
+                      onClick={() => setAccentColor(item.value)}
+                      className={`inline-flex size-9 items-center justify-center rounded-full border-2 transition-transform outline-none hover:scale-105 focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+                        accentColor === item.value
+                          ? 'border-foreground ring-2 ring-ring ring-offset-2 ring-offset-card'
+                          : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: item.color }}
+                    >
+                      {accentColor === item.value && (
+                        <Check className="size-4 text-white drop-shadow" aria-hidden />
+                      )}
+                    </button>
+                  ))}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {ACCENT_COLORS.find((item) => item.value === accentColor)?.label}
+                  </span>
                 </div>
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
+              </fieldset>
 
-      {/* This is the only visible part when the whole menu is collapsed. */}
-      <div className="mx-auto flex max-w-content justify-center px-2 sm:px-6">
+              <div className="flex flex-col gap-3">
+                <PreferenceSwitch
+                  label="Компактный режим"
+                  description="Меньше отступов, больше информации на экране"
+                  checked={compactMode}
+                  onChange={setCompactMode}
+                />
+                <PreferenceSwitch
+                  label="Анимации"
+                  description="Можно отключить плавные эффекты"
+                  checked={animationsEnabled}
+                  onChange={setAnimationsEnabled}
+                />
+              </div>
+            </div>
+              </section>
+            )}
+          </div>
+        </div>
+
         <button
           type="button"
           aria-label={menuCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
@@ -316,16 +308,12 @@ export function SiteTabs() {
           aria-controls="appearance-menu"
           title={menuCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
           onClick={() => setMenuCollapsed((collapsed) => !collapsed)}
-          className={`inline-flex h-7 w-14 items-center justify-center border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none ${
-            menuCollapsed
-              ? 'rounded-b-xl rounded-t-none border-t-0'
-              : 'mt-1 rounded-full'
-          }`}
+          className="mt-1 inline-flex h-7 w-14 items-center justify-center rounded-full border border-border bg-card/75 text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
         >
           {menuCollapsed ? (
-            <ChevronUp className="size-5" aria-hidden />
+            <ChevronsUp className="size-5" aria-hidden />
           ) : (
-            <ChevronDown className="size-5" aria-hidden />
+            <ChevronsDown className="size-5" aria-hidden />
           )}
         </button>
       </div>
