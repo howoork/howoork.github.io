@@ -67,7 +67,7 @@ function Home() {
           </p>
           <p className="mt-4 max-w-reading text-lg leading-relaxed text-foreground/85">
             Здесь всё самое нужное для нашего класса: домашнее задание на завтра, весь список
-            ДЗ и свежие новости.
+            ДЗ и свежие новости.test
           </p>
         </header>
 
