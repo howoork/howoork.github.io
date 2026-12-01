@@ -135,9 +135,12 @@ function NewsPage() {
           )}
         </main>
 
-        <footer className="mt-16 text-sm text-purple-500">
+        <footer className="mt-16 text-sm text-violet-600">
          2026 Kostyaniche games
         </footer>
+
+        
+        
 
           
         
