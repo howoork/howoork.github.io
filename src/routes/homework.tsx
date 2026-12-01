@@ -277,6 +277,10 @@ function Home() {
         <footer className="mt-16 text-sm text-muted-foreground">
           Галочки «сделал» видны только вам.
         </footer>
+        
+        <footer className="mt-16 text-sm text-violet-600">
+         2026 Kostyaniche games
+        </footer>
       </div>
     </div>
   )
