@@ -136,18 +136,7 @@ function NewsPage() {
         </main>
 
         <footer className="mt-16 text-sm text-muted-foreground">
-          Чтобы добавить новость, впишите её строкой в{' '}
-          <a
-            href={NEWS_SHEET_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary underline"
-          >
-            Google Таблицу
-          </a>{' '}
-          с колонками «Дата», «Тип», «Заголовок», «Текст» и «Ссылка» (необязательно) — на сайте
-          она появится сама. Тип может быть любым: «Объявление», «Событие», «Контрольная»,
-          «Экскурсия», «Праздник», «Важно»…
+          
         </footer>
       </div>
     </div>
