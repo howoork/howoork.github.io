@@ -275,11 +275,7 @@ function Home() {
         </main>
 
         <footer className="mt-16 text-sm text-muted-foreground">
-          Чтобы добавить или исправить задание, впишите его в{' '}
-          <a href={SHEET_URL} target="_blank" rel="noreferrer" className="text-primary underline">
-            Google Таблицу
-          </a>{' '}
-          — на сайте оно появится само. Галочки «сделал» видны только вам.
+          Галочки «сделал» видны только вам.
         </footer>
       </div>
     </div>
