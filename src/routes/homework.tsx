@@ -278,7 +278,14 @@ function Home() {
          Галочки «сделал» видны только вам.
         </footer>
         <footer className="mt-2 text-sm text-violet-600">
+         <a
+          href="https://kostyaniche-games.github.io/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:underline"
+         >
          2026 Kostyaniche games
+        </a>
         </footer>
       </div>
     </div>
