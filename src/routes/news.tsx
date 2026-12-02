@@ -63,7 +63,7 @@ function NewsPage() {
 
   return (
     <div className="paper min-h-screen">
-      <div className="mx-auto max-w-content pt-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
+      <div className="mx-auto flex min-h-screen max-w-content flex-col pt-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
@@ -117,7 +117,7 @@ function NewsPage() {
           </nav>
         )}
 
-        <main className="mt-8">
+        <main className="mt-8 flex-1">
           {visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed bg-card/70 p-10 text-center">
               <Info className="mx-auto size-10 text-primary" aria-hidden />
@@ -135,7 +135,7 @@ function NewsPage() {
           )}
         </main>
 
-        <footer className="mt-2 text-sm text-violet-600">
+        <footer className="mt-auto pt-2 text-sm text-violet-600">
           <a
             href="https://kostyaniche-games.github.io/"
             target="_blank"
