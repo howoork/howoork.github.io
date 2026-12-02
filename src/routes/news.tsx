@@ -142,6 +142,7 @@ function NewsPage() {
             rel="noopener noreferrer"
             className="hover:underline"
           >
+            
             2026 Kostyaniche games
           </a>
         </footer>
