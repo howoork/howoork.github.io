@@ -143,7 +143,7 @@ function NewsPage() {
             className="hover:underline"
           >
             
-            2026 Kostyaniche games
+            © 2026 Kostyaniche games
           </a>
         </footer>
 
