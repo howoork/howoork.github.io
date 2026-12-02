@@ -146,8 +146,8 @@ function Home() {
   const nextLeft = nextItems.filter((i) => !done[doneKey(i)]).length
 
   return (
-    <div className="paper min-h-screen">
-      <div className="mx-auto max-w-content pt-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
+    <div className="paper flex min-h-screen flex-col">
+      <div className="mx-auto flex w-full max-w-content flex-1 flex-col pt-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
@@ -223,7 +223,7 @@ function Home() {
           )}
         </nav>
 
-        <main className="mt-8">
+        <main className="mt-8 flex-1">
           {groups.length === 0 ? (
             <EmptyState view={view} filtered={subject !== null} />
           ) : (
@@ -274,7 +274,7 @@ function Home() {
           )}
         </main>
 
-        <footer className="mt-16 space-y-2 text-sm">
+        <footer className="mt-auto space-y-2 text-sm">
          Галочки «сделал» видны только вам.
         </footer>
         <footer className="mt-2 text-sm text-violet-600">
