@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { NotFoundPage } from '@/components/error-pages'
 import { SiteTabs } from '@/components/site-tabs'
+import { CookieConsent } from '@/components/cookie-consent'
 
 import '../styles.css'
 
@@ -70,6 +71,7 @@ function RootLayout() {
       <SiteTabs />
       <Outlet />
       <Toaster />
+      <CookieConsent />
     </TooltipProvider>
   )
 }
