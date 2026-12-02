@@ -274,7 +274,7 @@ function Home() {
           )}
         </main>
 
-        <footer className="mt-16 text-sm text-muted-foreground">
+        <footer className="mt-16 space-y-2 text-sm">
           Галочки «сделал» видны только вам.
         </footer>
         <footer className="mt-16 text-sm text-violet-600">
