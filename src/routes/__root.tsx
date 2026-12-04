@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { NotFoundPage } from '@/components/error-pages'
 import { SiteTabs } from '@/components/site-tabs'
 import { CookieConsent } from '@/components/cookie-consent'
+import { BackToTop } from '@/components/back-to-top'
 
 import '../styles.css'
 
@@ -72,6 +73,7 @@ function RootLayout() {
       <Outlet />
       <Toaster />
       <CookieConsent />
+      <BackToTop />
     </TooltipProvider>
   )
 }

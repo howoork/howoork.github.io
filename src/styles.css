@@ -394,3 +394,73 @@ code {
     transition: none;
   }
 }
+
+
+/* Floating back-to-top shortcut. */
+.back-to-top {
+  position: fixed;
+  z-index: 55;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border: 1px solid color-mix(in oklch, var(--primary) 75%, var(--border));
+  border-radius: 9999px;
+  box-shadow: 0 6px 22px oklch(0.15 0.04 265 / 0.22);
+  cursor: pointer;
+  animation: back-to-top-enter 220ms ease-out both;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.06);
+  box-shadow: 0 9px 26px oklch(0.15 0.04 265 / 0.28);
+}
+
+.back-to-top:active {
+  transform: translateY(0);
+}
+
+.back-to-top:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+
+@keyframes back-to-top-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .back-to-top {
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  :root:has(.cookie-consent) .back-to-top {
+    bottom: calc(11.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top {
+    animation: none;
+    transition: none;
+  }
+}
