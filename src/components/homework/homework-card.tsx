@@ -2,7 +2,6 @@ import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { HomeworkItem } from '@/lib/homework'
 import { cn } from '@/lib/utils'
 import { capitalize, subjectStyle } from './subjects'
@@ -45,16 +44,17 @@ export function HomeworkCard({
 }) {
   const { icon: Icon, hue } = subjectStyle(item.subject)
   const checkboxId = `done-${item.id}`
+  const taskText = typeof item.task === 'string' ? item.task : ''
 
   async function copyTask() {
-    if (!item.task.trim()) return
+    if (!taskText.trim()) return
 
     try {
-      if (!navigator.clipboard?.writeText) {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
         toast.error('Копирование недоступно в этом браузере')
         return
       }
-      await navigator.clipboard.writeText(item.task)
+      await navigator.clipboard.writeText(taskText)
       toast.success('Задание скопировано')
     } catch {
       toast.error('Не удалось скопировать задание')
@@ -88,20 +88,16 @@ export function HomeworkCard({
           >
             {capitalize(item.subject)}
           </p>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={() => void copyTask()}
-                disabled={!item.task.trim()}
-                aria-label={`Скопировать задание: ${item.subject}`}
-                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/65 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none"
-              >
-                <Copy className="size-3.5" aria-hidden="true" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">Скопировать задание</TooltipContent>
-          </Tooltip>
+          <button
+            type="button"
+            onClick={() => void copyTask()}
+            disabled={!taskText.trim()}
+            title="Скопировать задание"
+            aria-label={`Скопировать задание: ${item.subject}`}
+            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/65 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none"
+          >
+            <Copy className="size-3.5" aria-hidden="true" />
+          </button>
         </div>
         <p
           className={cn(
