@@ -32,9 +32,11 @@ export function HomeworkCard({
   item,
   done,
   onToggle,
+  highlightTomorrow,
 }: {
   item: HomeworkItem
   done: boolean
+  highlightTomorrow: boolean
   onToggle: (done: boolean) => void
 }) {
   const { icon: Icon, hue } = subjectStyle(item.subject)
@@ -44,6 +46,7 @@ export function HomeworkCard({
     <li
       className={cn(
         'group relative flex gap-4 rounded-xl border bg-card p-4 shadow-sm transition-opacity motion-reduce:transition-none',
+        highlightTomorrow && 'border-2 border-primary shadow-md',
         done && 'opacity-60',
       )}
       style={{ borderLeft: `6px solid oklch(0.65 0.16 ${hue})` }}

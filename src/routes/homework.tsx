@@ -258,6 +258,11 @@ function Home() {
                         key={item.id}
                         item={item}
                         done={!!done[doneKey(item)]}
+                        highlightTomorrow={
+                          !!item.date &&
+                          daysBetween(today, item.date) === 1 &&
+                          !done[doneKey(item)]
+                        }
                         onToggle={(value) => toggle(doneKey(item), value)}
                       />
                     ))}
