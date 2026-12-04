@@ -1,6 +1,10 @@
+import { Copy } from 'lucide-react'
+import { toast } from 'sonner'
+
 import { Checkbox } from '@/components/ui/checkbox'
-import { cn } from '@/lib/utils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { HomeworkItem } from '@/lib/homework'
+import { cn } from '@/lib/utils'
 import { capitalize, subjectStyle } from './subjects'
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g
@@ -42,6 +46,21 @@ export function HomeworkCard({
   const { icon: Icon, hue } = subjectStyle(item.subject)
   const checkboxId = `done-${item.id}`
 
+  async function copyTask() {
+    if (!item.task.trim()) return
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        toast.error('Копирование недоступно в этом браузере')
+        return
+      }
+      await navigator.clipboard.writeText(item.task)
+      toast.success('Задание скопировано')
+    } catch {
+      toast.error('Не удалось скопировать задание')
+    }
+  }
+
   return (
     <li
       className={cn(
@@ -62,9 +81,28 @@ export function HomeworkCard({
         <Icon className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold tracking-wide uppercase" style={{ color: `oklch(0.45 0.14 ${hue})` }}>
-          {capitalize(item.subject)}
-        </p>
+        <div className="flex items-center gap-1.5">
+          <p
+            className="text-sm font-extrabold tracking-wide uppercase"
+            style={{ color: `oklch(0.45 0.14 ${hue})` }}
+          >
+            {capitalize(item.subject)}
+          </p>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => void copyTask()}
+                disabled={!item.task.trim()}
+                aria-label={`Скопировать задание: ${item.subject}`}
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/65 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none"
+              >
+                <Copy className="size-3.5" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Скопировать задание</TooltipContent>
+          </Tooltip>
+        </div>
         <p
           className={cn(
             'mt-1 text-lg leading-snug whitespace-pre-line break-words',
