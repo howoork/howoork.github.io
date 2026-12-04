@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CalendarDays, Info, NotebookPen, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarDays, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -10,6 +10,7 @@ import { NewsCard } from '@/components/news/news-card'
 import { getHomework } from '@/lib/homework.functions'
 import { getNews } from '@/lib/news.functions'
 import { daysBetween, doneKey, todayIso } from '@/lib/homework'
+import { getDailyQuote } from '@/lib/daily-quotes'
 
 export const Route = createFileRoute('/')({
   // One sheet being unavailable should not break the whole home page.
@@ -85,6 +86,22 @@ function Home() {
             text="Объявления, события, контрольные и другие новости класса"
           />
         </div>
+
+        <section className="mt-6" aria-label="Цитата дня">
+          <div className="flex items-start gap-3 rounded-xl border bg-card/85 px-4 py-3 shadow-sm sm:items-center">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Quote className="size-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.7rem] leading-none font-extrabold tracking-wider text-muted-foreground uppercase">
+                Цитата дня
+              </p>
+              <p className="mt-1 text-base leading-snug font-semibold">
+                «{getDailyQuote(today)}»
+              </p>
+            </div>
+          </div>
+        </section>
 
         <section className="mt-12" aria-labelledby="tomorrow-heading">
           <div className="flex flex-wrap items-end justify-between gap-3">
