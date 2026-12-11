@@ -115,13 +115,14 @@ export function HomeworkCard({
       </div>
       <label
         htmlFor={checkboxId}
-        className="flex shrink-0 cursor-pointer flex-col items-center gap-1 self-start text-xs font-semibold text-muted-foreground"
+        className="flex w-12 shrink-0 cursor-pointer flex-col items-center gap-1 self-start text-center text-xs font-semibold text-muted-foreground"
       >
         <Checkbox
           id={checkboxId}
           checked={done}
           onCheckedChange={(value) => onToggle(value === true)}
-          className="size-6 rounded-md"
+          className="size-6 min-h-6 min-w-6 max-h-6 max-w-6 shrink-0 rounded-md p-0"
+          style={{ width: 24, height: 24, minWidth: 24, minHeight: 24, maxWidth: 24, maxHeight: 24, flex: '0 0 24px', aspectRatio: '1 / 1' }}
           aria-label={`Сделано: ${item.subject}`}
         />
         <span aria-hidden>{done ? 'готово' : 'сделал'}</span>

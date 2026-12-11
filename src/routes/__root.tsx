@@ -50,9 +50,9 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'icon', type: 'image/svg+xml', href: `${import.meta.env.BASE_URL}favicon.svg` },
-      { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${import.meta.env.BASE_URL}favicon-32.png` },
-      { rel: 'icon', type: 'image/x-icon', href: `${import.meta.env.BASE_URL}favicon.ico`, sizes: 'any' },
-      { rel: 'apple-touch-icon', sizes: '180x180', href: `${import.meta.env.BASE_URL}apple-touch-icon.png` },
+      { rel: 'icon', type: 'image/png', sizes: '512x512', href: `${import.meta.env.BASE_URL}favicon.png` },
+      { rel: 'icon', type: 'image/x-icon', href: `${import.meta.env.BASE_URL}favicon.ico` },
+      { rel: 'apple-touch-icon', href: `${import.meta.env.BASE_URL}favicon.png` },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       {
         rel: 'preconnect',
