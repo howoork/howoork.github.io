@@ -243,8 +243,8 @@ async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
   return (await response.json()) as T
 }
 
-export async function getAdminQueue(): Promise<AdminSubmission[]> {
-  const result = await callAdmin<{ items: AdminSubmission[] }>({ action: 'list' })
+export async function getAdminQueue(status: 'pending' | 'approved' = 'pending'): Promise<AdminSubmission[]> {
+  const result = await callAdmin<{ items: AdminSubmission[] }>({ action: 'list', status })
   return result.items
 }
 
@@ -255,3 +255,15 @@ export async function reviewSubmission(
   await callAdmin<{ ok: boolean }>({ action: 'review', id, status })
 }
 
+
+
+export async function editSubmission(
+  id: string,
+  values: { author_name: string; subject: string; task: string; due_date: string },
+): Promise<void> {
+  await callAdmin<{ ok: boolean }>({ action: 'edit', id, ...values })
+}
+
+export async function deleteSubmission(id: string): Promise<void> {
+  await callAdmin<{ ok: boolean }>({ action: 'delete', id })
+}

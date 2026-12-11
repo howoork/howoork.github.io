@@ -1,4 +1,4 @@
-import { getServiceClient, json, corsHeaders } from '../_shared/http.ts'
+import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -20,14 +20,24 @@ Deno.serve(async (request) => {
       .maybeSingle()
     if (adminError || !adminRow) return json({ message: 'У вас нет прав администратора' }, 403)
 
-    const body = (await request.json()) as { action?: unknown; id?: unknown; status?: unknown }
+    const body = (await request.json()) as {
+      action?: unknown
+      id?: unknown
+      status?: unknown
+      author_name?: unknown
+      subject?: unknown
+      task?: unknown
+      due_date?: unknown
+    }
     if (body.action === 'list') {
+      const status = body.status === 'approved' ? 'approved' : body.status === 'pending' ? 'pending' : null
+      if (!status) return json({ message: 'Неизвестный список заданий' }, 400)
       const { data, error } = await admin
         .from('homework_submissions')
         .select('id, author_name, subject, task, due_date, status, created_at')
-        .eq('status', 'pending')
+        .eq('status', status)
         .order('created_at', { ascending: true })
-        .limit(100)
+        .limit(status === 'approved' ? 300 : 100)
       if (error) {
         console.error('Unable to load moderation queue', error.message)
         return json({ message: 'Не удалось загрузить очередь проверки' }, 500)
@@ -59,6 +69,53 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось сохранить решение' }, 500)
       }
       if (!data) return json({ message: 'Задание уже проверено или не найдено' }, 409)
+      return json({ ok: true })
+    }
+
+    if (body.action === 'edit') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      const authorName = typeof body.author_name === 'string' ? body.author_name.trim() : ''
+      const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
+      const task = typeof body.task === 'string' ? body.task.trim() : ''
+      const dueDate = typeof body.due_date === 'string' ? body.due_date : ''
+
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ message: 'Неверный идентификатор задания' }, 400)
+      if (!authorName || authorName.length > 60) return json({ message: 'Имя должно содержать от 1 до 60 символов' }, 400)
+      if (!subject || subject.length > 60) return json({ message: 'Предмет должен содержать от 1 до 60 символов' }, 400)
+      if (!task || task.length > 2000) return json({ message: 'Задание должно содержать от 1 до 2000 символов' }, 400)
+      if (!isIsoDate(dueDate)) return json({ message: 'Неверная дата выполнения' }, 400)
+
+      const { data, error } = await admin
+        .from('homework_submissions')
+        .update({ author_name: authorName, subject, task, due_date: dueDate })
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+
+      if (error) {
+        console.error('Unable to edit homework submission', error.message)
+        return json({ message: 'Не удалось сохранить изменения' }, 500)
+      }
+      if (!data) return json({ message: 'Задание не найдено' }, 404)
+      return json({ ok: true })
+    }
+
+    if (body.action === 'delete') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ message: 'Неверный идентификатор задания' }, 400)
+
+      const { data, error } = await admin
+        .from('homework_submissions')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+
+      if (error) {
+        console.error('Unable to delete homework submission', error.message)
+        return json({ message: 'Не удалось удалить задание' }, 500)
+      }
+      if (!data) return json({ message: 'Задание не найдено' }, 404)
       return json({ ok: true })
     }
 

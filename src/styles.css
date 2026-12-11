@@ -147,6 +147,25 @@ code {
   }
 }
 
+/* Keep the admin workspace clear of the notebook's red left margin. */
+.admin-page-content {
+  padding: 1.5rem 1rem 2rem 3.75rem;
+}
+
+@media (min-width: 40rem) {
+  .admin-page-content {
+    padding: 2rem 1.5rem;
+  }
+}
+
+/* Once the centered content container itself starts past the red margin,
+   return to the regular page inset instead of adding a second large offset. */
+@media (min-width: 68rem) {
+  .admin-page-content {
+    padding-left: 1.5rem;
+  }
+}
+
 /* Lined exercise-book paper with a red margin, used as the page background. */
 .paper {
   background-color: var(--background);
