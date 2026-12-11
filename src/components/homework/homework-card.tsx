@@ -107,6 +107,11 @@ export function HomeworkCard({
         >
           <TaskText text={item.task} />
         </p>
+        {item.authorName && (
+          <p className="mt-2 text-xs font-semibold text-muted-foreground">
+            Предложил(а): {item.authorName}
+          </p>
+        )}
       </div>
       <label
         htmlFor={checkboxId}

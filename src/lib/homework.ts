@@ -11,6 +11,9 @@ export const SCHOOL_TIMEZONE = 'Europe/Moscow'
 export type HomeworkItem = {
   id: string
   subject: string
+  /** Present only for submissions reviewed and published by an administrator. */
+  authorName?: string
+  source?: 'student'
   /** ISO date (YYYY-MM-DD), or null when the cell could not be read as a date. */
   date: string | null
   /** Original text of the date cell, shown when `date` is null. */
@@ -145,5 +148,8 @@ export function parseHomework(csv: string, today = todayIso()): HomeworkItem[] {
 
 /** Stable key for "done" checkmarks: survives rows being reordered in the sheet. */
 export function doneKey(item: HomeworkItem): string {
+  // Student submissions have their own UUID so two identical suggestions
+  // never share a personal completion checkbox. Sheet keys stay reorder-stable.
+  if (item.source === 'student') return `student|${item.id}`
   return `${item.subject}|${item.date ?? item.rawDate}|${item.task}`
 }

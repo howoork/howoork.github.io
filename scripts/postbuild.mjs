@@ -7,8 +7,8 @@ const indexHtml = await readFile(indexPath)
 
 // GitHub Pages serves index.html from directories, but does not provide
 // rewrite rules. These copies make the app routes directly addressable
-// at /howork/homework and /howork/news without hash fragments.
-for (const route of ['homework', 'news']) {
+// at /howork/homework, /howork/news and /howork/admin without hash fragments.
+for (const route of ['homework', 'news', 'admin']) {
   const routeDirectory = path.join(outputDirectory, route)
   await mkdir(routeDirectory, { recursive: true })
   await writeFile(path.join(routeDirectory, 'index.html'), indexHtml)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCsv, parseDate, parseHomework } from './homework'
+import { doneKey, parseCsv, parseDate, parseHomework, type HomeworkItem } from './homework'
 
 describe('parseCsv', () => {
   it('handles quoted cells with commas and newlines', () => {
@@ -34,5 +34,21 @@ describe('parseHomework', () => {
       date: '2026-10-19',
       task: 'стр.8 упр.9',
     })
+  })
+})
+
+
+describe('doneKey', () => {
+  it('keeps student submissions separate even when their content is identical', () => {
+    const first: HomeworkItem = {
+      id: 'student-1',
+      source: 'student',
+      subject: 'математика',
+      date: '2026-12-12',
+      rawDate: '2026-12-12',
+      task: '№ 10',
+    }
+    const second: HomeworkItem = { ...first, id: 'student-2' }
+    expect(doneKey(first)).not.toBe(doneKey(second))
   })
 })

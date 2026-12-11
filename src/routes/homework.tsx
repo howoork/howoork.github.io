@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { HomeworkCard } from '@/components/homework/homework-card'
+import { SubmissionControls } from '@/components/homework/submission-controls'
 import { capitalize, subjectStyle } from '@/components/homework/subjects'
 import { useDone } from '@/components/homework/use-done'
 import { getHomework } from '@/lib/homework.functions'
@@ -88,7 +89,7 @@ const timeFormat = new Intl.DateTimeFormat('ru-RU', {
 })
 
 function Home() {
-  const { items, fetchedAt } = Route.useLoaderData()
+  const { items, fetchedAt, submissionsLoadError } = Route.useLoaderData()
   const router = useRouter()
   const { done, toggle } = useDone()
   const [view, setView] = useState<View>('upcoming')
@@ -161,6 +162,7 @@ function Home() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <SubmissionControls subjects={subjects} today={todayIso()} />
             <Button
               variant="outline"
               onClick={() => void refresh(true)}
@@ -179,9 +181,14 @@ function Home() {
           </div>
         </header>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Данные из Google Таблицы, обновлено в {timeFormat.format(new Date(fetchedAt))}.
+          Google Таблица и задания учеников после проверки. Обновлено в {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
+        {submissionsLoadError && (
+          <p className="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">
+            Сейчас не удалось загрузить задания, предложенные учениками. Обычное домашнее задание из таблицы доступно.
+          </p>
+        )}
 
         <NextUp date={nextDate} today={today} count={nextItems.length} left={nextLeft} />
 
