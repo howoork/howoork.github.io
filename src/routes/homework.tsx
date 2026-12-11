@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { CalendarDays, ExternalLink, RefreshCw, Sparkles } from 'lucide-react'
+import { CalendarDays, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,6 @@ import { useDone } from '@/components/homework/use-done'
 import { getHomework } from '@/lib/homework.functions'
 import {
   SCHOOL_TIMEZONE,
-  SHEET_URL,
   daysBetween,
   doneKey,
   todayIso,
@@ -101,7 +100,7 @@ function Home() {
     setRefreshing(true)
     try {
       await router.invalidate()
-      if (manual) toast.success('Домашка обновлена из таблицы')
+      if (manual) toast.success('Домашнее задание обновлено')
     } catch {
       if (manual) toast.error('Не получилось обновить, попробуйте ещё раз')
     } finally {
@@ -109,7 +108,7 @@ function Home() {
     }
   }
 
-  // Keep the page in sync with the sheet while it is open.
+  // Keep the page in sync while it is open.
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') void router.invalidate()
@@ -172,21 +171,15 @@ function Home() {
               <RefreshCw className={cn(refreshing && 'animate-spin motion-reduce:animate-none')} />
               Обновить
             </Button>
-            <Button asChild variant="ghost">
-              <a href={SHEET_URL} target="_blank" rel="noreferrer">
-                <ExternalLink />
-                Таблица
-              </a>
-            </Button>
           </div>
         </header>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Google Таблица и задания учеников после проверки. Обновлено в {timeFormat.format(new Date(fetchedAt))}.
+          Задания класса и предложения учеников после проверки. Обновлено в {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
         {submissionsLoadError && (
           <p className="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">
-            Сейчас не удалось загрузить задания, предложенные учениками. Обычное домашнее задание из таблицы доступно.
+            Сейчас не удалось загрузить предложения учеников. Основной список заданий остаётся доступен.
           </p>
         )}
 
@@ -276,8 +269,8 @@ function Home() {
                   </ul>
                   {!group.date && (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      В таблице дата записана как «{group.items[0].rawDate || 'пусто'}». Лучше
-                      писать так: 19.10.2026.
+                      Не удалось распознать дату «{group.items[0].rawDate || 'пусто'}». Используйте
+                      формат 19.10.2026.
                     </p>
                   )}
                 </section>
@@ -382,7 +375,7 @@ function EmptyState({ view, filtered }: { view: View; filtered: boolean }) {
       ? 'Прошедших заданий пока нет.'
       : view === 'upcoming'
         ? 'На ближайшие дни ничего не задано.'
-        : 'В таблице пока нет заданий.'
+        : 'Заданий пока нет.'
   return (
     <div className="rounded-2xl border border-dashed bg-card/70 p-10 text-center">
       <p className="font-display text-3xl font-bold">{text}</p>
@@ -420,8 +413,8 @@ function HomeError({ reset }: ErrorComponentProps) {
       <div className="max-w-reading rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="font-display text-5xl font-bold text-primary">Ой, домашка не загрузилась</h1>
         <p className="mt-3 text-muted-foreground">
-          Не получилось прочитать Google Таблицу. Проверьте, что доступ к ней открыт «для всех, у
-          кого есть ссылка», и попробуйте ещё раз.
+          Не получилось загрузить домашнее задание. Проверьте подключение к интернету и попробуйте
+          ещё раз.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
@@ -432,12 +425,6 @@ function HomeError({ reset }: ErrorComponentProps) {
           >
             <RefreshCw />
             Попробовать снова
-          </Button>
-          <Button asChild variant="outline">
-            <a href={SHEET_URL} target="_blank" rel="noreferrer">
-              <ExternalLink />
-              Открыть таблицу
-            </a>
           </Button>
         </div>
       </div>

@@ -5,10 +5,10 @@ export async function getNews() {
   try {
     response = await fetch(NEWS_SHEET_CSV_URL, { cache: 'no-store' })
   } catch {
-    throw new Error('Не удалось связаться с Google Таблицей новостей')
+    throw new Error('Не удалось загрузить новости')
   }
-  if (!response.ok) throw new Error('Google Таблица новостей недоступна')
+  if (!response.ok) throw new Error('Сервис новостей временно недоступен')
   const text = await response.text()
-  if (text.trimStart().startsWith('<')) throw new Error('Таблица новостей закрыта: откройте доступ по ссылке')
+  if (text.trimStart().startsWith('<')) throw new Error('Не удалось получить новости')
   return { items: parseNews(text), fetchedAt: new Date().toISOString() }
 }

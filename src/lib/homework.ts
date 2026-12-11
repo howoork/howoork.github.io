@@ -1,8 +1,6 @@
-// Pure helpers for parsing the class homework spreadsheet (CSV export).
+// Pure helpers for parsing the class homework data source (CSV export).
 
 export const SHEET_ID = '1ht-qb9jXQtvBrnK20bvT8Q4Y2-dY424dJ1RhGKNSzFI'
-// Public link shown on the site (password-protected redirect to the sheet).
-export const SHEET_URL = 'https://lock.pub/6wpuIsQ5ix'
 export const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`
 
 /** The class lives in this timezone; "today" is computed here on both server and client. */
@@ -119,7 +117,7 @@ function findColumn(header: string[], patterns: RegExp[], fallback: number): num
   return index === -1 ? fallback : index
 }
 
-/** Turns the sheet's CSV into homework items. Columns are matched by header name, then position. */
+/** Turns the source CSV into homework items. Columns are matched by header name, then position. */
 export function parseHomework(csv: string, today = todayIso()): HomeworkItem[] {
   const rows = parseCsv(csv.replace(/^﻿/, ''))
   if (rows.length === 0) return []
@@ -146,10 +144,10 @@ export function parseHomework(csv: string, today = todayIso()): HomeworkItem[] {
   return items
 }
 
-/** Stable key for "done" checkmarks: survives rows being reordered in the sheet. */
+/** Stable key for "done" checkmarks: survives source rows being reordered. */
 export function doneKey(item: HomeworkItem): string {
   // Student submissions have their own UUID so two identical suggestions
-  // never share a personal completion checkbox. Sheet keys stay reorder-stable.
+  // never share a personal completion checkbox. Source keys stay reorder-stable.
   if (item.source === 'student') return `student|${item.id}`
   return `${item.subject}|${item.date ?? item.rawDate}|${item.task}`
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { ExternalLink, Info, RefreshCw } from 'lucide-react'
+import { Info, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { NewsCard, newsStyle } from '@/components/news/news-card'
 import { capitalize } from '@/components/homework/subjects'
 import { getNews } from '@/lib/news.functions'
-import { NEWS_SHEET_URL } from '@/lib/news'
 import { SCHOOL_TIMEZONE } from '@/lib/homework'
 import { cn } from '@/lib/utils'
 
@@ -40,7 +39,7 @@ function NewsPage() {
     setRefreshing(true)
     try {
       await router.invalidate()
-      toast.success('Новости обновлены из таблицы')
+      toast.success('Новости обновлены')
     } catch {
       toast.error('Не получилось обновить, попробуйте ещё раз')
     } finally {
@@ -86,16 +85,10 @@ function NewsPage() {
               <RefreshCw className={cn(refreshing && 'animate-spin motion-reduce:animate-none')} />
               Обновить
             </Button>
-            <Button asChild variant="ghost">
-              <a href={NEWS_SHEET_URL} target="_blank" rel="noreferrer">
-                <ExternalLink />
-                Таблица
-              </a>
-            </Button>
           </div>
         </header>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Данные из Google Таблицы, обновлено в {timeFormat.format(new Date(fetchedAt))}.
+          Последнее обновление: {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
 
@@ -123,7 +116,7 @@ function NewsPage() {
               <Info className="mx-auto size-10 text-primary" aria-hidden />
               <p className="mt-3 font-display text-3xl font-bold">Новостей пока нет.</p>
               <p className="mt-2 text-muted-foreground">
-                Как только в таблице появится новость, она будет здесь.
+                Новые новости и объявления появятся здесь.
               </p>
             </div>
           ) : (
@@ -214,8 +207,7 @@ function NewsError({ reset }: ErrorComponentProps) {
       <div className="max-w-reading rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="font-display text-5xl font-bold text-primary">Ой, новости не загрузились</h1>
         <p className="mt-3 text-muted-foreground">
-          Не получилось прочитать Google Таблицу с новостями. Проверьте, что доступ к ней открыт
-          «для всех, у кого есть ссылка», и попробуйте ещё раз.
+          Не получилось загрузить новости. Проверьте подключение к интернету и попробуйте ещё раз.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
@@ -226,12 +218,6 @@ function NewsError({ reset }: ErrorComponentProps) {
           >
             <RefreshCw />
             Попробовать снова
-          </Button>
-          <Button asChild variant="outline">
-            <a href={NEWS_SHEET_URL} target="_blank" rel="noreferrer">
-              <ExternalLink />
-              Открыть таблицу
-            </a>
           </Button>
         </div>
       </div>

@@ -1,8 +1,7 @@
-// Pure helpers for parsing the class news spreadsheet (CSV export).
+// Pure helpers for parsing the class news data source (CSV export).
 import { parseCsv, parseDate, todayIso } from '@/lib/homework'
 
 export const NEWS_SHEET_ID = '1Pz-lUVMtmK_wi6f_wctApS_q2Qtj0hBr0fUt79WqVUI'
-export const NEWS_SHEET_URL = `https://docs.google.com/spreadsheets/d/${NEWS_SHEET_ID}/edit?usp=sharing`
 export const NEWS_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${NEWS_SHEET_ID}/export?format=csv`
 
 export type NewsItem = {
@@ -10,7 +9,7 @@ export type NewsItem = {
   /** ISO date (YYYY-MM-DD), or null when the cell is empty or unreadable. */
   date: string | null
   rawDate: string
-  /** Kind of news as written in the sheet, e.g. «Объявление», «Событие». */
+  /** Kind of news as provided by the data source, e.g. «Объявление», «Событие». */
   type: string
   title: string
   text: string
@@ -27,7 +26,7 @@ const COLUMN_PATTERNS: Array<[Column, RegExp[]]> = [
   ['link', [/ссылк/, /link/, /url/]],
 ]
 
-/** Default column order when the sheet has no recognisable header row. */
+/** Default column order when the source has no recognisable header row. */
 const DEFAULT_ORDER: Column[] = ['date', 'type', 'title', 'text', 'link']
 
 function mapColumns(header: string[]): Record<Column, number> | null {
@@ -46,7 +45,7 @@ function mapColumns(header: string[]): Record<Column, number> | null {
 }
 
 /**
- * Turns the news sheet's CSV into news items, newest first.
+ * Turns the news source CSV into news items, newest first.
  * Columns are matched by header name (Дата, Тип, Заголовок, Текст, Ссылка);
  * without a header they are read in that order.
  */
@@ -93,7 +92,7 @@ export function parseNews(csv: string, today = todayIso()): NewsItem[] {
       if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date)
       if (a.date && !b.date) return -1
       if (!a.date && b.date) return 1
-      // Same date (or both undated): rows added lower in the sheet are newer.
+      // Same date (or both undated): later source rows are newer.
       return b.order - a.order
     })
     .map(({ order: _order, ...item }) => item)

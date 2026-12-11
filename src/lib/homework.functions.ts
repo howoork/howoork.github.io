@@ -6,11 +6,11 @@ export async function getHomework() {
   try {
     response = await fetch(SHEET_CSV_URL, { cache: 'no-store' })
   } catch {
-    throw new Error('Не удалось связаться с Google Таблицей')
+    throw new Error('Не удалось загрузить домашнее задание')
   }
-  if (!response.ok) throw new Error('Google Таблица недоступна')
+  if (!response.ok) throw new Error('Сервис домашних заданий временно недоступен')
   const text = await response.text()
-  if (text.trimStart().startsWith('<')) throw new Error('Таблица закрыта: откройте доступ по ссылке')
+  if (text.trimStart().startsWith('<')) throw new Error('Не удалось получить данные домашних заданий')
 
   const sheetItems = parseHomework(text)
   let studentItems: HomeworkItem[] = []
@@ -29,7 +29,7 @@ export async function getHomework() {
         source: 'student' as const,
       }))
     } catch {
-      // A Supabase outage must not hide the official homework from Google Sheets.
+      // A Supabase outage must not hide the official homework from the primary data source.
       submissionsLoadError = true
     }
   }

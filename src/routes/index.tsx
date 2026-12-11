@@ -13,7 +13,7 @@ import { daysBetween, doneKey, todayIso } from '@/lib/homework'
 import { getDailyQuote } from '@/lib/daily-quotes'
 
 export const Route = createFileRoute('/')({
-  // One sheet being unavailable should not break the whole home page.
+  // One data source being unavailable should not break the whole home page.
   loader: async () => {
     const [homework, news] = await Promise.all([
       getHomework().catch(() => null),
@@ -165,7 +165,7 @@ function Home() {
           {!news ? (
             <Notice>Не получилось загрузить новости. Попробуйте обновить страницу.</Notice>
           ) : latestNews.length === 0 ? (
-            <Notice>Новостей пока нет — как только они появятся в таблице, они будут здесь.</Notice>
+            <Notice>Новостей пока нет — новые объявления и события появятся здесь.</Notice>
           ) : (
             <ul className="mt-4 flex flex-col gap-3">
               {latestNews.map((item) => (
