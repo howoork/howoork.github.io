@@ -9,6 +9,7 @@ import {
   Moon,
   NotebookPen,
   Settings2,
+  Star,
   Sun,
   type LucideIcon,
 } from 'lucide-react'
@@ -157,15 +158,29 @@ export function SiteTabs() {
           className="mx-auto flex max-w-content gap-1 px-2 py-2 sm:gap-2 sm:px-6"
         >
           {TABS.map(({ to, label, icon: Icon }) => (
-            <Link
+            <div
               key={to}
-              to={to}
-              activeOptions={{ exact: true }}
-              className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
+              className={to === '/news' ? 'flex min-w-0 flex-1 items-stretch gap-1 sm:flex-none' : 'contents'}
             >
-              <Icon className="size-5 shrink-0" aria-hidden />
-              <span>{label}</span>
-            </Link>
+              <Link
+                to={to}
+                activeOptions={{ exact: true }}
+                className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
+              >
+                <Icon className="size-5 shrink-0" aria-hidden />
+                <span>{label}</span>
+              </Link>
+              {to === '/news' && (
+                <Link
+                  to="/admin"
+                  aria-label="Открыть панель администратора"
+                  title="Панель администратора"
+                  className="inline-flex size-10 shrink-0 self-center items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-11"
+                >
+                  <Star className="size-4" aria-hidden />
+                </Link>
+              )}
+            </div>
           ))}
         </nav>
 
