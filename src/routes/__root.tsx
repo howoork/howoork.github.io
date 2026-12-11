@@ -11,7 +11,7 @@ import '../styles.css'
 
 const siteName = '5 «В» — сайт класса'
 const siteDescription =
-  'Сайт 5 «В» класса: домашнее задание на завтра, весь список ДЗ и новости класса в одном месте'
+  'Сайт 5 «В» класса: домашнее задание на завтра, всё ДЗ и новости класса'
 
 export const Route = createRootRoute({
   head: () => ({

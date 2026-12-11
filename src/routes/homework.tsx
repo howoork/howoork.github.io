@@ -108,7 +108,7 @@ function Home() {
     }
   }
 
-  // Keep the page in sync while it is open.
+  // Keep the homework list in sync while the page is open.
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') void router.invalidate()
@@ -174,12 +174,12 @@ function Home() {
           </div>
         </header>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Задания класса и предложения учеников после проверки. Обновлено в {timeFormat.format(new Date(fetchedAt))}.
+          Домашнее задание обновлено в {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
         {submissionsLoadError && (
           <p className="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">
-            Сейчас не удалось загрузить предложения учеников. Основной список заданий остаётся доступен.
+            Сейчас не удалось загрузить задания, предложенные учениками. Остальные разделы сайта продолжают работать.
           </p>
         )}
 
@@ -269,8 +269,8 @@ function Home() {
                   </ul>
                   {!group.date && (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      Не удалось распознать дату «{group.items[0].rawDate || 'пусто'}». Используйте
-                      формат 19.10.2026.
+                      Дата задания указана некорректно: «{group.items[0].rawDate || 'пусто'}». Лучше
+                      писать так: 19.10.2026.
                     </p>
                   )}
                 </section>
@@ -413,8 +413,7 @@ function HomeError({ reset }: ErrorComponentProps) {
       <div className="max-w-reading rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="font-display text-5xl font-bold text-primary">Ой, домашка не загрузилась</h1>
         <p className="mt-3 text-muted-foreground">
-          Не получилось загрузить домашнее задание. Проверьте подключение к интернету и попробуйте
-          ещё раз.
+          Не удалось загрузить список домашнего задания. Попробуйте ещё раз чуть позже.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button

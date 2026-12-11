@@ -88,7 +88,7 @@ function NewsPage() {
           </div>
         </header>
         <p className="mt-3 text-sm text-muted-foreground" role="status">
-          Последнее обновление: {timeFormat.format(new Date(fetchedAt))}.
+          Обновлено в {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
 
@@ -116,7 +116,7 @@ function NewsPage() {
               <Info className="mx-auto size-10 text-primary" aria-hidden />
               <p className="mt-3 font-display text-3xl font-bold">Новостей пока нет.</p>
               <p className="mt-2 text-muted-foreground">
-                Новые новости и объявления появятся здесь.
+                Новые объявления появятся здесь, когда будут опубликованы.
               </p>
             </div>
           ) : (
@@ -207,7 +207,7 @@ function NewsError({ reset }: ErrorComponentProps) {
       <div className="max-w-reading rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="font-display text-5xl font-bold text-primary">Ой, новости не загрузились</h1>
         <p className="mt-3 text-muted-foreground">
-          Не получилось загрузить новости. Проверьте подключение к интернету и попробуйте ещё раз.
+          Не удалось загрузить новости. Попробуйте ещё раз чуть позже.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button

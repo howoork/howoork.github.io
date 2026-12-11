@@ -8,9 +8,9 @@ export async function getHomework() {
   } catch {
     throw new Error('Не удалось загрузить домашнее задание')
   }
-  if (!response.ok) throw new Error('Сервис домашних заданий временно недоступен')
+  if (!response.ok) throw new Error('Источник домашнего задания временно недоступен')
   const text = await response.text()
-  if (text.trimStart().startsWith('<')) throw new Error('Не удалось получить данные домашних заданий')
+  if (text.trimStart().startsWith('<')) throw new Error('Не удалось прочитать данные домашнего задания')
 
   const sheetItems = parseHomework(text)
   let studentItems: HomeworkItem[] = []
@@ -29,7 +29,7 @@ export async function getHomework() {
         source: 'student' as const,
       }))
     } catch {
-      // A Supabase outage must not hide the official homework from the primary data source.
+      // A Supabase outage must not hide the official homework from Google Sheets.
       submissionsLoadError = true
     }
   }

@@ -7,8 +7,8 @@ export async function getNews() {
   } catch {
     throw new Error('Не удалось загрузить новости')
   }
-  if (!response.ok) throw new Error('Сервис новостей временно недоступен')
+  if (!response.ok) throw new Error('Источник новостей временно недоступен')
   const text = await response.text()
-  if (text.trimStart().startsWith('<')) throw new Error('Не удалось получить новости')
+  if (text.trimStart().startsWith('<')) throw new Error('Не удалось прочитать данные новостей')
   return { items: parseNews(text), fetchedAt: new Date().toISOString() }
 }
