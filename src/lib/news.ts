@@ -14,9 +14,12 @@ export type NewsItem = {
   title: string
   text: string
   link: string
+  /** Name entered by a student for a moderated submission. */
+  authorName?: string
+  source?: 'student'
 }
 
-type Column = keyof Omit<NewsItem, 'id' | 'date'> | 'date'
+type Column = 'date' | 'type' | 'title' | 'text' | 'link'
 
 const COLUMN_PATTERNS: Array<[Column, RegExp[]]> = [
   ['date', [/дат/, /числ/, /когда/]],

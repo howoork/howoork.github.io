@@ -103,6 +103,9 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
             <Linkified text={item.text} />
           </p>
         )}
+        {item.authorName && (
+          <p className="mt-2 text-xs font-semibold text-muted-foreground">Предложил(а): {item.authorName}</p>
+        )}
         {item.link && (
           <a
             href={item.link}

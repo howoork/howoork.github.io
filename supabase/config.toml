@@ -9,3 +9,12 @@ verify_jwt = false
 
 [functions.admin-homework]
 verify_jwt = false
+
+[functions.submit-news]
+verify_jwt = false
+
+[functions.track-news]
+verify_jwt = false
+
+[functions.admin-news]
+verify_jwt = false

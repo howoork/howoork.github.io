@@ -231,16 +231,23 @@ export async function adminSignIn(email: string, password: string): Promise<void
   })
 }
 
-async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
+export async function callAdminEndpoint<T>(
+  functionName: 'admin-homework' | 'admin-news',
+  body: Record<string, unknown>,
+): Promise<T> {
   if (!isSupabaseConfigured()) throw new Error('Подключение Supabase не настроено')
   const session = await getValidAdminSession()
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/admin-homework`, {
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/${functionName}`, {
     method: 'POST',
     headers: apiHeaders(session.access_token),
     body: JSON.stringify(body),
   })
   if (!response.ok) throw await readError(response, 'Не удалось выполнить действие администратора')
   return (await response.json()) as T
+}
+
+async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
+  return callAdminEndpoint<T>('admin-homework', body)
 }
 
 export async function getAdminQueue(status: 'pending' | 'approved' = 'pending'): Promise<AdminSubmission[]> {

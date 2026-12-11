@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Pencil, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, LogOut, Newspaper, Pencil, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -20,6 +20,13 @@ import {
   reviewSubmission,
   type AdminSubmission,
 } from '@/lib/submissions'
+import {
+  deleteNews,
+  editNews,
+  getAdminNewsQueue,
+  reviewNews,
+  type AdminNewsSubmission,
+} from '@/lib/news-submissions'
 
 export const Route = createFileRoute('/admin')({
   head: () => ({
@@ -49,13 +56,16 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
+type AdminContent = 'homework' | 'news'
 
 function AdminPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [signedIn, setSignedIn] = useState(false)
   const [activeList, setActiveList] = useState<AdminList>('pending')
+  const [activeContent, setActiveContent] = useState<AdminContent>('homework')
   const [items, setItems] = useState<AdminSubmission[]>([])
+  const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -65,13 +75,26 @@ function AdminPage() {
   const [editDate, setEditDate] = useState('')
   const [editTask, setEditTask] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
+  const [editingNews, setEditingNews] = useState<AdminNewsSubmission | null>(null)
+  const [editNewsAuthor, setEditNewsAuthor] = useState('')
+  const [editNewsDate, setEditNewsDate] = useState('')
+  const [editNewsType, setEditNewsType] = useState('')
+  const [editNewsTitle, setEditNewsTitle] = useState('')
+  const [editNewsBody, setEditNewsBody] = useState('')
+  const [editNewsLink, setEditNewsLink] = useState('')
+  const [savingNewsEdit, setSavingNewsEdit] = useState(false)
 
-  async function loadQueue(list: AdminList = activeList): Promise<boolean> {
+  async function loadQueue(list: AdminList = activeList, content: AdminContent = activeContent): Promise<boolean> {
     setLoading(true)
     setError('')
     try {
-      const queue = await getAdminQueue(list)
-      setItems(queue)
+      if (content === 'news') {
+        const queue = await getAdminNewsQueue(list)
+        setNewsItems(queue)
+      } else {
+        const queue = await getAdminQueue(list)
+        setItems(queue)
+      }
       setSignedIn(true)
       return true
     } catch (loadError) {
@@ -112,7 +135,13 @@ function AdminPage() {
   async function onChangeList(value: string) {
     if (value !== 'pending' && value !== 'approved') return
     setActiveList(value)
-    await loadQueue(value)
+    await loadQueue(value, activeContent)
+  }
+
+  async function onChangeContent(value: string) {
+    if (value !== 'homework' && value !== 'news') return
+    setActiveContent(value)
+    await loadQueue(activeList, value)
   }
 
   async function onReview(item: AdminSubmission, status: 'approved' | 'rejected') {
@@ -178,15 +207,85 @@ function AdminPage() {
     }
   }
 
+  async function onReviewNews(item: AdminNewsSubmission, status: 'approved' | 'rejected') {
+    setBusyId(item.id)
+    try {
+      await reviewNews(item.id, status)
+      setNewsItems((current) => current.filter((entry) => entry.id !== item.id))
+      toast.success(status === 'approved' ? 'Новость опубликована' : 'Новость отклонена')
+    } catch (reviewError) {
+      toast.error(reviewError instanceof Error ? reviewError.message : 'Не удалось проверить новость')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  function openEditNews(item: AdminNewsSubmission) {
+    setEditingNews(item)
+    setEditNewsAuthor(item.author_name)
+    setEditNewsDate(item.news_date)
+    setEditNewsType(item.type)
+    setEditNewsTitle(item.title)
+    setEditNewsBody(item.body)
+    setEditNewsLink(item.link ?? '')
+  }
+
+  async function onSaveEditNews(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editingNews) return
+    if (!editNewsAuthor.trim() || !editNewsDate || !editNewsType.trim() || !editNewsTitle.trim() || !editNewsBody.trim()) {
+      toast.error('Заполни все обязательные поля новости')
+      return
+    }
+    setSavingNewsEdit(true)
+    try {
+      const values = {
+        author_name: editNewsAuthor.trim(),
+        news_date: editNewsDate,
+        type: editNewsType.trim(),
+        title: editNewsTitle.trim(),
+        body: editNewsBody.trim(),
+        link: editNewsLink.trim(),
+      }
+      await editNews(editingNews.id, values)
+      setNewsItems((current) => current.map((item) => item.id === editingNews.id ? { ...item, ...values, link: values.link || null } : item))
+      setEditingNews(null)
+      toast.success('Изменения новости сохранены')
+    } catch (saveError) {
+      toast.error(saveError instanceof Error ? saveError.message : 'Не удалось сохранить новость')
+    } finally {
+      setSavingNewsEdit(false)
+    }
+  }
+
+  async function onDeleteNews(item: AdminNewsSubmission) {
+    if (!window.confirm(`Удалить новость «${item.title}»? Это действие нельзя отменить.`)) return
+    setBusyId(item.id)
+    try {
+      await deleteNews(item.id)
+      setNewsItems((current) => current.filter((entry) => entry.id !== item.id))
+      toast.success('Новость удалена')
+    } catch (deleteError) {
+      toast.error(deleteError instanceof Error ? deleteError.message : 'Не удалось удалить новость')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   function onLogout() {
     clearAdminSession()
     setSignedIn(false)
     setItems([])
+    setNewsItems([])
     setActiveList('pending')
+    setActiveContent('homework')
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
+  const pageTitle = activeContent === 'news'
+    ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
+    : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
+  const currentCount = activeContent === 'news' ? newsItems.length : items.length
 
   return (
     <div className="paper flex min-h-screen flex-col">
@@ -195,7 +294,7 @@ function AdminPage() {
           <div className="min-w-0">
             <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase sm:text-sm">Дневник класса</p>
             <h1 className="font-display text-4xl font-bold leading-tight text-primary sm:text-5xl">Панель администратора</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Проверка и управление заданиями учеников.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Проверка и управление заданиями и новостями.</p>
           </div>
           {signedIn && (
             <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
@@ -242,6 +341,14 @@ function AdminPage() {
           </form>
         ) : (
           <main className="min-w-0">
+            <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
+              <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto">
+                <TabsTrigger value="homework" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">Домашнее задание</TabsTrigger>
+                <TabsTrigger value="news" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm"><Newspaper className="size-4" />Новости</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <div className="mt-3" />
             <Tabs value={activeList} onValueChange={(value) => void onChangeList(value)}>
               <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto">
                 <TabsTrigger value="pending" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">
@@ -256,7 +363,7 @@ function AdminPage() {
             <div className="mb-4 mt-5 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
               <div className="min-w-0">
                 <h2 className="text-xl font-bold sm:text-2xl">{pageTitle}</h2>
-                <p className="text-sm text-muted-foreground">{items.length} {items.length === 1 ? 'задание' : items.length >= 2 && items.length <= 4 ? 'задания' : 'заданий'}</p>
+                <p className="text-sm text-muted-foreground">{currentCount} {activeContent === 'news' ? (currentCount === 1 ? 'новость' : 'новостей') : (currentCount === 1 ? 'задание' : currentCount >= 2 && currentCount <= 4 ? 'задания' : 'заданий')}</p>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold sm:text-sm ${activeList === 'pending' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}`}>
                 {activeList === 'pending' ? 'На проверке' : 'Видны на сайте'}
@@ -264,14 +371,14 @@ function AdminPage() {
             </div>
             {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</p>}
             {loading ? (
-              <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Загружаем задания…</div>
-            ) : items.length === 0 ? (
+              <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Загружаем {activeContent === 'news' ? 'новости' : 'задания'}…</div>
+            ) : currentCount === 0 ? (
               <div className="rounded-xl border border-dashed bg-card/70 p-6 text-center sm:p-10">
                 <Check className="mx-auto size-9 text-emerald-600" />
-                <p className="mt-3 font-display text-2xl font-bold sm:text-3xl">{activeList === 'pending' ? 'Всё проверено!' : 'Пока нет опубликованных заданий'}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{activeList === 'pending' ? 'Новых предложений пока нет.' : 'Одобренные задания будут отображаться здесь.'}</p>
+                <p className="mt-3 font-display text-2xl font-bold sm:text-3xl">{activeList === 'pending' ? 'Всё проверено!' : `Пока нет опубликованных ${activeContent === 'news' ? 'новостей' : 'заданий'}`}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{activeList === 'pending' ? 'Новых предложений пока нет.' : `Одобренные ${activeContent === 'news' ? 'новости' : 'задания'} будут отображаться здесь.`}</p>
               </div>
-            ) : (
+            ) : activeContent === 'homework' ? (
               <div className="flex min-w-0 flex-col gap-3">
                 {items.map((item) => (
                   <article key={item.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
@@ -287,24 +394,39 @@ function AdminPage() {
                     <div className="mt-4 flex flex-wrap gap-2">
                       {activeList === 'pending' && (
                         <>
-                          <Button size="sm" onClick={() => void onReview(item, 'approved')} disabled={busyId === item.id}>
-                            <Check />
-                            Опубликовать
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => void onReview(item, 'rejected')} disabled={busyId === item.id}>
-                            <X />
-                            Отклонить
-                          </Button>
+                          <Button size="sm" onClick={() => void onReview(item, 'approved')} disabled={busyId === item.id}><Check />Опубликовать</Button>
+                          <Button size="sm" variant="outline" onClick={() => void onReview(item, 'rejected')} disabled={busyId === item.id}><X />Отклонить</Button>
                         </>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => openEdit(item)} disabled={busyId === item.id}>
-                        <Pencil />
-                        Изменить
-                      </Button>
-                      <Button size="sm" variant="destructive" onClick={() => void onDelete(item)} disabled={busyId === item.id}>
-                        <Trash2 />
-                        Удалить
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => openEdit(item)} disabled={busyId === item.id}><Pencil />Изменить</Button>
+                      <Button size="sm" variant="destructive" onClick={() => void onDelete(item)} disabled={busyId === item.id}><Trash2 />Удалить</Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="flex min-w-0 flex-col gap-3">
+                {newsItems.map((item) => (
+                  <article key={item.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="break-words font-extrabold text-primary">{item.title}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">{item.type} · {formatDate(item.news_date)}</p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Отправлено {formatDateTime(item.created_at)}</p>
+                    </div>
+                    <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
+                    {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
+                    <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {activeList === 'pending' && (
+                        <>
+                          <Button size="sm" onClick={() => void onReviewNews(item, 'approved')} disabled={busyId === item.id}><Check />Опубликовать</Button>
+                          <Button size="sm" variant="outline" onClick={() => void onReviewNews(item, 'rejected')} disabled={busyId === item.id}><X />Отклонить</Button>
+                        </>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => openEditNews(item)} disabled={busyId === item.id}><Pencil />Изменить</Button>
+                      <Button size="sm" variant="destructive" onClick={() => void onDeleteNews(item)} disabled={busyId === item.id}><Trash2 />Удалить</Button>
                     </div>
                   </article>
                 ))}
@@ -340,6 +462,27 @@ function AdminPage() {
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => setEditing(null)} disabled={savingEdit}>Отмена</Button>
               <Button type="submit" disabled={savingEdit}>{savingEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editingNews !== null} onOpenChange={(open) => { if (!open && !savingNewsEdit) setEditingNews(null) }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Изменить новость</DialogTitle>
+            <DialogDescription>Изменения сохранятся в предложении, в том числе если оно уже опубликовано.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => void onSaveEditNews(event)} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="edit-news-author">Автор</Label><Input id="edit-news-author" value={editNewsAuthor} onChange={(event) => setEditNewsAuthor(event.target.value)} maxLength={60} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-news-date">Дата новости</Label><Input id="edit-news-date" type="date" value={editNewsDate} onChange={(event) => setEditNewsDate(event.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-news-type">Тип</Label><Input id="edit-news-type" value={editNewsType} onChange={(event) => setEditNewsType(event.target.value)} maxLength={50} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-news-title">Заголовок</Label><Input id="edit-news-title" value={editNewsTitle} onChange={(event) => setEditNewsTitle(event.target.value)} maxLength={140} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-news-body">Текст</Label><Textarea id="edit-news-body" value={editNewsBody} onChange={(event) => setEditNewsBody(event.target.value)} maxLength={5000} rows={6} required /></div>
+            <div className="space-y-2"><Label htmlFor="edit-news-link">Ссылка (необязательно)</Label><Input id="edit-news-link" type="url" value={editNewsLink} onChange={(event) => setEditNewsLink(event.target.value)} maxLength={500} placeholder="https://..." /></div>
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setEditingNews(null)} disabled={savingNewsEdit}>Отмена</Button>
+              <Button type="submit" disabled={savingNewsEdit}>{savingNewsEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -1,4 +1,6 @@
 import { NEWS_SHEET_CSV_URL, parseNews } from '@/lib/news'
+import { getApprovedNewsSubmissions } from '@/lib/news-submissions'
+import { parseDate, todayIso } from '@/lib/homework'
 
 export async function getNews() {
   let response: Response
@@ -10,5 +12,36 @@ export async function getNews() {
   if (!response.ok) throw new Error('Источник новостей временно недоступен')
   const text = await response.text()
   if (text.trimStart().startsWith('<')) throw new Error('Не удалось прочитать данные новостей')
-  return { items: parseNews(text), fetchedAt: new Date().toISOString() }
+
+  const existingItems = parseNews(text)
+  let studentItems = [] as ReturnType<typeof parseNews>
+  let submissionsLoadError = false
+
+  try {
+    const approved = await getApprovedNewsSubmissions()
+    studentItems = approved.map((item) => ({
+      id: `student-news-${item.id}`,
+      date: parseDate(item.news_date, todayIso()),
+      rawDate: item.news_date,
+      type: item.type,
+      title: item.title,
+      text: item.body,
+      link: item.link ?? '',
+      authorName: item.author_name,
+      source: 'student' as const,
+    }))
+  } catch {
+    // Keep the existing news feed visible while Supabase is temporarily unavailable.
+    submissionsLoadError = true
+  }
+
+  const items = [...existingItems, ...studentItems].sort((a, b) => {
+    if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date)
+    if (a.date && !b.date) return -1
+    if (!a.date && b.date) return 1
+    // Preserve the established feed order when dates match.
+    return 0
+  })
+
+  return { items, fetchedAt: new Date().toISOString(), submissionsLoadError }
 }

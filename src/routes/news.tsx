@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NewsCard, newsStyle } from '@/components/news/news-card'
+import { NewsSubmissionControls } from '@/components/news/news-submission-controls'
 import { capitalize } from '@/components/homework/subjects'
 import { getNews } from '@/lib/news.functions'
 import { SCHOOL_TIMEZONE } from '@/lib/homework'
@@ -30,7 +31,7 @@ const timeFormat = new Intl.DateTimeFormat('ru-RU', {
 })
 
 function NewsPage() {
-  const { items, fetchedAt } = Route.useLoaderData()
+  const { items, fetchedAt, submissionsLoadError } = Route.useLoaderData()
   const router = useRouter()
   const [type, setType] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -76,6 +77,7 @@ function NewsPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <NewsSubmissionControls />
             <Button
               variant="outline"
               onClick={() => void refresh()}
@@ -91,6 +93,11 @@ function NewsPage() {
           Обновлено в {timeFormat.format(new Date(fetchedAt))}.
           Страница обновляется сама каждые 2 минуты.
         </p>
+        {submissionsLoadError && (
+          <p className="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">
+            Сейчас не удалось загрузить новости, предложенные учениками. Остальная лента доступна.
+          </p>
+        )}
 
         {types.length > 1 && (
           <nav className="mt-8 flex flex-wrap gap-2" aria-label="Типы новостей">
