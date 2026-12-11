@@ -244,7 +244,19 @@ async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export async function getAdminQueue(status: 'pending' | 'approved' = 'pending'): Promise<AdminSubmission[]> {
-  const result = await callAdmin<{ items: AdminSubmission[] }>({ action: 'list', status })
+  const result = await callAdmin<{
+    version?: number
+    status?: 'pending' | 'approved'
+    items?: AdminSubmission[]
+  }>({ action: 'list', status })
+
+  // Detect an older Edge Function deployment. The previous function version
+  // always returned pending items, even when the Published tab was selected.
+  if (result.version !== 2 || result.status !== status || !Array.isArray(result.items)) {
+    throw new Error(
+      'Серверная функция модерации устарела. Выполни в корне проекта: npx.cmd supabase functions deploy admin-homework',
+    )
+  }
   return result.items
 }
 

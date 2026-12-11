@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
         console.error('Unable to load moderation queue', error.message)
         return json({ message: 'Не удалось загрузить очередь проверки' }, 500)
       }
-      return json({ items: data ?? [] })
+      return json({ version: 2, status, count: data?.length ?? 0, items: data ?? [] })
     }
 
     if (body.action === 'review') {

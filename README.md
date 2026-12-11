@@ -50,3 +50,6 @@ pnpm test          # тесты разбора таблицы
 4. Workflow `.github/workflows/deploy.yml` автоматически соберёт и опубликует сайт после push.
 
 Для обновления сайта достаточно отправить новые изменения в `main`.
+
+
+Если панель модерации не показывает одобренные записи, проверь актуальность Edge Function: `npx.cmd supabase functions deploy admin-homework` (см. `SUPABASE_SETUP.md`).
