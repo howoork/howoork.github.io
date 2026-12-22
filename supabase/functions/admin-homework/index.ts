@@ -1,4 +1,4 @@
-import { getServiceClient, isIsoDate, json, corsHeaders, sha256 } from '../_shared/http.ts'
+import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -43,40 +43,6 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось загрузить очередь проверки' }, 500)
       }
       return json({ version: 2, status, count: data?.length ?? 0, items: data ?? [] })
-    }
-
-    if (body.action === 'create') {
-      const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
-      const task = typeof body.task === 'string' ? body.task.trim() : ''
-      const dueDate = typeof body.due_date === 'string' ? body.due_date : ''
-
-      if (!subject || subject.length > 60) return json({ message: 'Предмет должен содержать от 1 до 60 символов' }, 400)
-      if (!task || task.length > 2000) return json({ message: 'Задание должно содержать от 1 до 2000 символов' }, 400)
-      if (!isIsoDate(dueDate)) return json({ message: 'Неверная дата выполнения' }, 400)
-
-      // The record is approved on creation, so it appears on the public homework
-      // board immediately and never enters the student moderation queue.
-      const trackingTokenHash = await sha256(crypto.randomUUID())
-      const { data, error } = await admin
-        .from('homework_submissions')
-        .insert({
-          author_name: 'Администратор',
-          subject,
-          task,
-          due_date: dueDate,
-          tracking_token_hash: trackingTokenHash,
-          status: 'approved',
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: authData.user.id,
-        })
-        .select('id')
-        .single()
-
-      if (error || !data) {
-        console.error('Unable to create administrator homework', error?.message)
-        return json({ message: 'Не удалось добавить домашнее задание' }, 500)
-      }
-      return json({ ok: true, id: data.id }, 201)
     }
 
     if (body.action === 'review') {

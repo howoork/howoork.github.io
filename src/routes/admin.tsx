@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Newspaper, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, LogOut, Newspaper, Pencil, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -12,7 +12,6 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   adminSignIn,
   clearAdminSession,
-  createAdminHomework,
   deleteSubmission,
   editSubmission,
   getAdminQueue,
@@ -76,11 +75,6 @@ function AdminPage() {
   const [editDate, setEditDate] = useState('')
   const [editTask, setEditTask] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-  const [createHomeworkOpen, setCreateHomeworkOpen] = useState(false)
-  const [newSubject, setNewSubject] = useState('')
-  const [newDate, setNewDate] = useState('')
-  const [newTask, setNewTask] = useState('')
-  const [savingNewHomework, setSavingNewHomework] = useState(false)
   const [editingNews, setEditingNews] = useState<AdminNewsSubmission | null>(null)
   const [editNewsAuthor, setEditNewsAuthor] = useState('')
   const [editNewsDate, setEditNewsDate] = useState('')
@@ -169,38 +163,6 @@ function AdminPage() {
     setEditSubject(item.subject)
     setEditDate(item.due_date)
     setEditTask(item.task)
-  }
-
-  async function onCreateHomework(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!newSubject.trim() || !newDate || !newTask.trim()) {
-      toast.error('Заполни все поля')
-      return
-    }
-    if (newSubject.trim().length > 60 || newTask.trim().length > 2000) {
-      toast.error('Проверь длину предмета и текста задания')
-      return
-    }
-
-    setSavingNewHomework(true)
-    try {
-      await createAdminHomework({
-        subject: newSubject.trim(),
-        task: newTask.trim(),
-        due_date: newDate,
-      })
-      setNewSubject('')
-      setNewDate('')
-      setNewTask('')
-      setCreateHomeworkOpen(false)
-      setActiveList('approved')
-      const loaded = await loadQueue('approved', 'homework')
-      toast.success(loaded ? 'ДЗ добавлено и сразу опубликовано' : 'ДЗ опубликовано')
-    } catch (createError) {
-      toast.error(createError instanceof Error ? createError.message : 'Не удалось добавить задание')
-    } finally {
-      setSavingNewHomework(false)
-    }
   }
 
   async function onSaveEdit(event: React.FormEvent<HTMLFormElement>) {
@@ -403,16 +365,9 @@ function AdminPage() {
                 <h2 className="text-xl font-bold sm:text-2xl">{pageTitle}</h2>
                 <p className="text-sm text-muted-foreground">{currentCount} {activeContent === 'news' ? (currentCount === 1 ? 'новость' : 'новостей') : (currentCount === 1 ? 'задание' : currentCount >= 2 && currentCount <= 4 ? 'задания' : 'заданий')}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-3 py-1 text-xs font-bold sm:text-sm ${activeList === 'pending' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}`}>
-                  {activeList === 'pending' ? 'На проверке' : 'Видны на сайте'}
-                </span>
-                {activeContent === 'homework' && (
-                  <Button size="sm" onClick={() => setCreateHomeworkOpen(true)}>
-                    <Plus />Добавить ДЗ
-                  </Button>
-                )}
-              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold sm:text-sm ${activeList === 'pending' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}`}>
+                {activeList === 'pending' ? 'На проверке' : 'Видны на сайте'}
+              </span>
             </div>
             {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</p>}
             {loading ? (
@@ -480,35 +435,6 @@ function AdminPage() {
           </main>
         )}
       </div>
-
-      <Dialog open={createHomeworkOpen} onOpenChange={(open) => { if (!open && !savingNewHomework) setCreateHomeworkOpen(false) }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Добавить домашнее задание</DialogTitle>
-            <DialogDescription>
-              Задание сразу появится на сайте. Проверка не требуется, автор будет указан как «Администратор».
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={(event) => void onCreateHomework(event)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-homework-subject">Предмет</Label>
-              <Input id="new-homework-subject" value={newSubject} onChange={(event) => setNewSubject(event.target.value)} maxLength={60} placeholder="Например, Математика" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-homework-date">Дата выполнения</Label>
-              <Input id="new-homework-date" type="date" value={newDate} onChange={(event) => setNewDate(event.target.value)} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-homework-task">Текст задания</Label>
-              <Textarea id="new-homework-task" value={newTask} onChange={(event) => setNewTask(event.target.value)} maxLength={2000} rows={5} placeholder="Опишите, что нужно сделать…" required />
-            </div>
-            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={() => setCreateHomeworkOpen(false)} disabled={savingNewHomework}>Отмена</Button>
-              <Button type="submit" disabled={savingNewHomework}>{savingNewHomework ? 'Добавляем…' : 'Добавить и опубликовать'}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => { if (!open && !savingEdit) setEditing(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">

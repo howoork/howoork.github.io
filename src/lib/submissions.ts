@@ -267,14 +267,6 @@ export async function getAdminQueue(status: 'pending' | 'approved' = 'pending'):
   return result.items
 }
 
-export async function createAdminHomework(values: {
-  subject: string
-  task: string
-  due_date: string
-}): Promise<void> {
-  await callAdmin<{ ok: boolean }>({ action: 'create', ...values })
-}
-
 export async function reviewSubmission(
   id: string,
   status: 'approved' | 'rejected',
