@@ -483,3 +483,189 @@ code {
     transition: none;
   }
 }
+
+
+/* Compact PWA install shortcut in the upper-left part of the site menu. */
+.app-install-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 2.55rem;
+  min-height: 2.55rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border: 1px solid color-mix(in oklch, var(--primary) 75%, var(--border));
+  border-radius: 0.9rem;
+  box-shadow: 0 2px 8px oklch(0.15 0.04 265 / 0.14);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.app-install-button:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.app-install-button:active {
+  transform: translateY(0);
+}
+
+.app-install-button:focus-visible,
+.app-install-action:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.app-install-button-label-mobile,
+.app-install-button-label-desktop {
+  display: none;
+}
+
+@media (min-width: 22.5rem) {
+  .app-install-button-label-mobile {
+    display: inline;
+  }
+}
+
+@media (min-width: 40rem) {
+  .app-install-button {
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .app-install-button-label-mobile {
+    display: none;
+  }
+
+  .app-install-button-label-desktop {
+    display: inline;
+  }
+}
+
+/* First-visit PWA invitation and manual installation instructions. */
+.app-install-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: oklch(0.12 0.035 265 / 0.58);
+  backdrop-filter: blur(5px);
+  animation: app-install-fade-in 180ms ease-out both;
+}
+
+.app-install-dialog {
+  width: min(100%, 27rem);
+  padding: 1.6rem;
+  color: var(--card-foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.35rem;
+  box-shadow: 0 24px 70px oklch(0.1 0.03 265 / 0.3);
+  text-align: center;
+  animation: app-install-dialog-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.app-install-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1rem;
+  place-items: center;
+  color: var(--primary);
+  background: var(--secondary);
+  border-radius: 1.1rem;
+}
+
+.app-install-title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.app-install-description {
+  margin: 0.65rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.app-install-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+}
+
+.app-install-action {
+  min-height: 2.8rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.app-install-action:active {
+  transform: translateY(1px);
+}
+
+.app-install-action--primary {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.app-install-action--primary:hover {
+  filter: brightness(1.06);
+}
+
+.app-install-action--secondary {
+  color: var(--foreground);
+  background: var(--secondary);
+  border-color: var(--border);
+}
+
+.app-install-action--secondary:hover {
+  background: var(--muted);
+}
+
+@keyframes app-install-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes app-install-dialog-in {
+  from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .app-install-dialog {
+    padding: 1.35rem 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-install-button,
+  .app-install-backdrop,
+  .app-install-dialog,
+  .app-install-action {
+    animation: none;
+    transition: none;
+  }
+}

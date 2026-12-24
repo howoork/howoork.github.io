@@ -49,6 +49,7 @@ export const Route = createRootRoute({
       { name: 'theme-color', content: '#2f4fb3' },
     ],
     links: [
+      { rel: 'manifest', href: `${import.meta.env.BASE_URL}site.webmanifest` },
       { rel: 'icon', type: 'image/svg+xml', href: `${import.meta.env.BASE_URL}favicon.svg` },
       { rel: 'icon', type: 'image/png', sizes: '512x512', href: `${import.meta.env.BASE_URL}favicon.png` },
       { rel: 'icon', type: 'image/x-icon', href: `${import.meta.env.BASE_URL}favicon.ico` },
