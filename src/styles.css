@@ -644,6 +644,16 @@ code {
   background: var(--muted);
 }
 
+/* Keep the single acknowledgement action centered in unsupported browsers. */
+.app-install-actions--single {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.app-install-actions--single .app-install-action {
+  width: min(100%, 12rem);
+}
+
 @keyframes app-install-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

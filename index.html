@@ -6,6 +6,13 @@
     <meta name="theme-color" content="#2f4fb3" />
     <meta name="description" content="Сайт 5 «В» класса: домашнее задание и новости класса" />
     <link rel="manifest" href="%BASE_URL%site.webmanifest" />
+    <!-- Capture Chrome's install event before the React application starts. -->
+    <script>
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault()
+        window.__howorkInstallPrompt = event
+      })
+    </script>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="icon" type="image/png" sizes="512x512" href="%BASE_URL%favicon.png" />
     <link rel="icon" type="image/x-icon" href="%BASE_URL%favicon.ico" />

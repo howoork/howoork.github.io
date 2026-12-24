@@ -13,6 +13,12 @@ type NavigatorWithWebInstall = Navigator & {
   install?: () => Promise<unknown>
 }
 
+declare global {
+  interface Window {
+    __howorkInstallPrompt?: BeforeInstallPromptEvent | null
+  }
+}
+
 const INSTALL_PROMPT_KEY = 'howork-app-install-prompt-v1'
 
 /** A compact install shortcut and a one-time first-visit invitation. */
@@ -35,8 +41,16 @@ export function AppInstall() {
 
     const handleBeforeInstallPrompt = (event: Event) => {
       event.preventDefault()
-      setInstallEvent(event as BeforeInstallPromptEvent)
+      const promptEvent = event as BeforeInstallPromptEvent
+      window.__howorkInstallPrompt = promptEvent
+      setInstallEvent(promptEvent)
       setShowInstructions(false)
+    }
+
+    // The event can fire while the browser is still loading React. Recover the
+    // prompt captured by the small early listener in index.html.
+    if (window.__howorkInstallPrompt) {
+      setInstallEvent(window.__howorkInstallPrompt)
     }
 
     const handleAppInstalled = () => {
@@ -86,8 +100,8 @@ export function AppInstall() {
   }
 
   const install = async () => {
-    // New Web Install API: available in current desktop Chrome/Edge releases.
-    // It opens the browser's real installation confirmation for this site.
+    // Chrome/Edge 158+ provide the Web Install API on desktop. Call it directly
+    // from this click handler so the browser receives the required user gesture.
     const webNavigator = window.navigator as NavigatorWithWebInstall
     if (typeof webNavigator.install === 'function') {
       try {
@@ -96,23 +110,28 @@ export function AppInstall() {
         setDialogOpen(false)
         return
       } catch (error) {
-        // Closing the native dialog is a normal user choice, not an install error.
-        if (error instanceof DOMException && error.name === 'AbortError') {
+        const errorName = error instanceof Error ? error.name : ''
+
+        // The user may close the browser's own confirmation. Keep the site usable.
+        if (errorName === 'AbortError') {
           setDialogOpen(false)
           return
         }
-        // Older Chromium builds may expose the method but still rely on the event.
-        if (!installEvent) {
+
+        // If the newer API is blocked or cannot run, try Chrome's classic prompt.
+        const fallbackEvent = installEvent ?? window.__howorkInstallPrompt ?? null
+        if (!fallbackEvent) {
           setShowInstructions(true)
           return
         }
       }
     }
 
-    // Fallback for Chromium browsers that expose beforeinstallprompt.
-    if (installEvent) {
-      const promptEvent = installEvent
+    // Classic Chromium PWA install prompt (Chrome 76+ / Edge 79+).
+    const promptEvent = installEvent ?? window.__howorkInstallPrompt ?? null
+    if (promptEvent) {
       setInstallEvent(null)
+      window.__howorkInstallPrompt = null
       try {
         await promptEvent.prompt()
         const choice = await promptEvent.userChoice
@@ -124,7 +143,8 @@ export function AppInstall() {
       return
     }
 
-    // Safari/iOS and browsers without a web-install API require their own UI.
+    // Safari/iOS and browsers that have not made the install prompt available
+    // must use the browser's own Install/Add to Home Screen menu.
     setShowInstructions(true)
   }
 
@@ -156,7 +176,7 @@ export function AppInstall() {
               : 'В этом браузере автоматическая установка недоступна. Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».'
             : 'Установите сайт на телефон или компьютер, чтобы открывать его отдельно, как обычное приложение.'}
         </p>
-        <div className="app-install-actions">
+        <div className={`app-install-actions${showInstructions ? ' app-install-actions--single' : ''}`}>
           {showInstructions ? (
             <button
               type="button"
