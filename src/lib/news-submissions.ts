@@ -3,6 +3,7 @@ import {
   createTrackingToken,
   isSupabaseConfigured,
   type SubmissionStatus,
+  getAdminAccessToken,
 } from '@/lib/submissions'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
@@ -35,16 +36,18 @@ export type PublicNewsSubmission = {
   body: string
   link: string | null
   created_at: string
+  image_url?: string | null
+  is_pinned?: boolean
 }
 
 export type AdminNewsSubmission = PublicNewsSubmission & {
   status: SubmissionStatus
 }
 
-function headers(): HeadersInit {
+function headers(accessToken = SUPABASE_ANON_KEY): HeadersInit {
   return {
     apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   }
 }
@@ -63,7 +66,7 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
 
   const baseParams = {
     status: 'eq.approved',
-    order: 'news_date.desc,created_at.desc',
+    order: 'is_pinned.desc,news_date.desc,created_at.desc',
     limit: '300',
   }
   const load = async (select: string) => {
@@ -83,6 +86,38 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
   }
 
   return (await response.json()) as PublicNewsSubmission[]
+}
+
+export async function uploadNewsImage(file: File): Promise<string> {
+  if (!isSupabaseConfigured()) throw new Error('Подключение Supabase не настроено')
+
+  const extensions: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  }
+  const extension = extensions[file.type]
+  if (!extension) throw new Error('Выбери изображение JPG, PNG, WEBP или GIF')
+  if (file.size === 0) throw new Error('Выбранный файл пустой')
+  if (file.size > 5 * 1024 * 1024) throw new Error('Размер фотографии не должен превышать 5 МБ')
+
+  const accessToken = await getAdminAccessToken()
+  const objectPath = `news/${crypto.randomUUID()}.${extension}`
+  const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/')
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/news-images/${encodedPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': file.type,
+      'cache-control': 'max-age=3600',
+    },
+    body: file,
+  })
+  if (!response.ok) throw await responseError(response, 'Не удалось загрузить фотографию')
+
+  return `${SUPABASE_URL}/storage/v1/object/public/news-images/${encodedPath}`
 }
 
 export async function submitNews(input: {
@@ -171,7 +206,16 @@ export async function reviewNews(id: string, status: 'approved' | 'rejected'): P
 
 export async function editNews(
   id: string,
-  values: { author_name: string; news_date: string; type: string; title: string; body: string; link: string },
+  values: {
+    author_name: string
+    news_date: string
+    type: string
+    title: string
+    body: string
+    link: string
+    image_url?: string | null
+    is_pinned?: boolean
+  },
 ): Promise<void> {
   await callAdminEndpoint('admin-news', { action: 'edit', id, ...values })
 }

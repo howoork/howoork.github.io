@@ -16,6 +16,8 @@ export type NewsItem = {
   link: string
   /** Name entered by a student for a moderated submission. */
   authorName?: string
+  imageUrl?: string | null
+  isPinned?: boolean
   source?: 'student'
 }
 

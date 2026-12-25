@@ -28,6 +28,8 @@ export async function getNews() {
       text: item.body,
       link: item.link ?? '',
       authorName: item.author_name,
+      imageUrl: item.image_url ?? null,
+      isPinned: item.is_pinned ?? false,
       source: 'student' as const,
     }))
   } catch {
@@ -36,6 +38,8 @@ export async function getNews() {
   }
 
   const items = [...existingItems, ...studentItems].sort((a, b) => {
+    const pinOrder = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))
+    if (pinOrder !== 0) return pinOrder
     if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date)
     if (a.date && !b.date) return -1
     if (!a.date && b.date) return 1

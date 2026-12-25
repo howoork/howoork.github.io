@@ -6,6 +6,7 @@ import {
   Megaphone,
   Newspaper,
   PartyPopper,
+  Pin,
   Trophy,
   Bus,
   Users,
@@ -91,8 +92,22 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
               {dateLabel}
             </span>
           )}
+          {item.isPinned && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold tracking-normal text-primary normal-case">
+              <Pin className="size-3" aria-hidden />
+              Закреплено
+            </span>
+          )}
         </p>
         <p className="mt-1 text-lg leading-snug font-bold break-words">{item.title}</p>
+        {item.imageUrl && (
+          <img
+            src={item.imageUrl}
+            alt={`Фотография к новости: ${item.title}`}
+            loading="lazy"
+            className="mt-3 max-h-96 w-full rounded-lg border bg-muted object-contain"
+          />
+        )}
         {item.text && (
           <p
             className={cn(

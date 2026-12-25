@@ -209,6 +209,12 @@ async function getValidAdminSession(): Promise<AdminSession> {
   return refreshed
 }
 
+export async function getAdminAccessToken(): Promise<string> {
+  if (!isSupabaseConfigured()) throw new Error('Подключение Supabase не настроено')
+  const session = await getValidAdminSession()
+  return session.access_token
+}
+
 export async function adminSignIn(email: string, password: string): Promise<void> {
   if (!isSupabaseConfigured()) throw new Error('Сначала настройте подключение Supabase')
   const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {

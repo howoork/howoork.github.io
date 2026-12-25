@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Newspaper, Pencil, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, LogOut, Newspaper, Pencil, Pin, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -25,6 +25,7 @@ import {
   editNews,
   getAdminNewsQueue,
   reviewNews,
+  uploadNewsImage,
   type AdminNewsSubmission,
 } from '@/lib/news-submissions'
 
@@ -215,6 +216,56 @@ function AdminPage() {
       toast.success(status === 'approved' ? 'Новость опубликована' : 'Новость отклонена')
     } catch (reviewError) {
       toast.error(reviewError instanceof Error ? reviewError.message : 'Не удалось проверить новость')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function onUploadNewsImage(item: AdminNewsSubmission, file: File) {
+    setBusyId(item.id)
+    try {
+      const imageUrl = await uploadNewsImage(file)
+      await editNews(item.id, {
+        author_name: item.author_name,
+        news_date: item.news_date,
+        type: item.type,
+        title: item.title,
+        body: item.body,
+        link: item.link ?? '',
+        image_url: imageUrl,
+        is_pinned: Boolean(item.is_pinned),
+      })
+      setNewsItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, image_url: imageUrl }
+        : entry))
+      toast.success('Фото добавлено. Теперь новость можно публиковать.')
+    } catch (uploadError) {
+      toast.error(uploadError instanceof Error ? uploadError.message : 'Не удалось добавить фотографию')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function onTogglePinNews(item: AdminNewsSubmission) {
+    const isPinned = !Boolean(item.is_pinned)
+    setBusyId(item.id)
+    try {
+      await editNews(item.id, {
+        author_name: item.author_name,
+        news_date: item.news_date,
+        type: item.type,
+        title: item.title,
+        body: item.body,
+        link: item.link ?? '',
+        image_url: item.image_url ?? null,
+        is_pinned: isPinned,
+      })
+      setNewsItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, is_pinned: isPinned }
+        : entry))
+      toast.success(isPinned ? 'Новость закреплена' : 'Новость откреплена')
+    } catch (pinError) {
+      toast.error(pinError instanceof Error ? pinError.message : 'Не удалось изменить закрепление')
     } finally {
       setBusyId(null)
     }
@@ -415,10 +466,38 @@ function AdminPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">Отправлено {formatDateTime(item.created_at)}</p>
                     </div>
+                    {item.image_url && (
+                      <img
+                        src={item.image_url}
+                        alt={`Фотография к новости: ${item.title}`}
+                        loading="lazy"
+                        className="mt-3 max-h-64 w-full rounded-lg border bg-muted object-contain"
+                      />
+                    )}
                     <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
                     {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
                     <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
+                    <div className="mt-4 space-y-3">
+                      <div className="flex flex-col gap-1.5 sm:max-w-md">
+                        <Label htmlFor={`news-image-${item.id}`}>Фотография новости (необязательно)</Label>
+                        <Input
+                          id={`news-image-${item.id}`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          className="bg-card text-xs"
+                          disabled={busyId === item.id}
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0]
+                            event.currentTarget.value = ''
+                            if (file) void onUploadNewsImage(item, file)
+                          }}
+                        />
+                        <p className="text-xs text-muted-foreground">JPG, PNG, WEBP или GIF · до 5 МБ. После загрузки нажми «Опубликовать».</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" onClick={() => void onTogglePinNews(item)} disabled={busyId === item.id}>
+                        <Pin />{item.is_pinned ? 'Открепить' : 'Закрепить'}
+                      </Button>
                       {activeList === 'pending' && (
                         <>
                           <Button size="sm" onClick={() => void onReviewNews(item, 'approved')} disabled={busyId === item.id}><Check />Опубликовать</Button>
@@ -427,6 +506,7 @@ function AdminPage() {
                       )}
                       <Button size="sm" variant="outline" onClick={() => openEditNews(item)} disabled={busyId === item.id}><Pencil />Изменить</Button>
                       <Button size="sm" variant="destructive" onClick={() => void onDeleteNews(item)} disabled={busyId === item.id}><Trash2 />Удалить</Button>
+                      </div>
                     </div>
                   </article>
                 ))}

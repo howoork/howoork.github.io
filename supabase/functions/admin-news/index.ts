@@ -1,5 +1,20 @@
 import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
 
+function isNewsImageUrl(value: string): boolean {
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    if (!supabaseUrl) return false
+    const base = new URL(supabaseUrl)
+    const image = new URL(value)
+    return image.origin === base.origin &&
+      image.pathname.startsWith('/storage/v1/object/public/news-images/news/') &&
+      !image.search &&
+      !image.hash
+  } catch {
+    return false
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json({ message: 'Method not allowed' }, 405)
@@ -30,6 +45,8 @@ Deno.serve(async (request) => {
       title?: unknown
       body?: unknown
       link?: unknown
+      image_url?: unknown
+      is_pinned?: unknown
     }
 
     if (body.action === 'list') {
@@ -37,15 +54,16 @@ Deno.serve(async (request) => {
       if (!status) return json({ message: 'Неизвестный список новостей' }, 400)
       const { data, error } = await admin
         .from('news_submissions')
-        .select('id, author_name, news_date, type, title, body, link, status, created_at')
+        .select('id, author_name, news_date, type, title, body, link, status, created_at, image_url, is_pinned')
         .eq('status', status)
+        .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: status === 'pending' })
         .limit(status === 'approved' ? 300 : 100)
       if (error) {
         console.error('Unable to load news queue', error.message)
         return json({ message: 'Не удалось загрузить список новостей' }, 500)
       }
-      return json({ version: 1, status, items: data ?? [] })
+      return json({ version: 2, status, items: data ?? [] })
     }
 
     if (body.action === 'review') {
@@ -93,9 +111,37 @@ Deno.serve(async (request) => {
         }
       }
 
+      const updates: Record<string, unknown> = {
+        author_name: authorName,
+        news_date: newsDate,
+        type,
+        title,
+        body: content,
+        link: link || null,
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'image_url')) {
+        if (body.image_url === null || body.image_url === '') {
+          updates.image_url = null
+        } else if (
+          typeof body.image_url !== 'string' ||
+          body.image_url.length > 2048 ||
+          !isNewsImageUrl(body.image_url)
+        ) {
+          return json({ message: 'Фотография должна быть загружена в хранилище новостей этого сайта' }, 400)
+        } else {
+          updates.image_url = body.image_url
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'is_pinned')) {
+        if (typeof body.is_pinned !== 'boolean') {
+          return json({ message: 'Неверное значение закрепления новости' }, 400)
+        }
+        updates.is_pinned = body.is_pinned
+      }
+
       const { data, error } = await admin
         .from('news_submissions')
-        .update({ author_name: authorName, news_date: newsDate, type, title, body: content, link: link || null })
+        .update(updates)
         .eq('id', id)
         .select('id')
         .maybeSingle()
