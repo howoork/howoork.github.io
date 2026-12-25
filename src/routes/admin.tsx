@@ -478,8 +478,8 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
-                <TabsTrigger value="homework" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+              <TabsList className="!h-auto grid min-h-[72px] w-full grid-cols-3 items-stretch gap-1 p-1 sm:!h-9 sm:min-h-0 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+                <TabsTrigger value="homework" className="!h-auto h-full min-h-[64px] w-full min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:!h-[calc(100%-1px)] sm:min-h-0 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
                   <BookOpen className="size-4" />
                   <span>Домашнее задание</span>
                 </TabsTrigger>
@@ -577,8 +577,8 @@ function AdminPage() {
               <>
             <div className="mt-3" />
             <Tabs value={activeList} onValueChange={(value) => void onChangeList(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
-                <TabsTrigger value="pending" className="h-auto min-w-0 whitespace-normal px-2 py-2 text-xs leading-tight sm:px-4 sm:py-1.5 sm:text-sm">
+              <TabsList className="!h-auto grid min-h-[56px] w-full grid-cols-2 items-stretch gap-1 p-1 sm:!h-9 sm:min-h-0 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+                <TabsTrigger value="pending" className="!h-auto h-full min-h-[48px] min-w-0 whitespace-normal px-2 py-2 text-xs leading-tight sm:!h-[calc(100%-1px)] sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-sm">
                   На проверке
                 </TabsTrigger>
                 <TabsTrigger value="approved" className="h-auto min-w-0 whitespace-normal px-2 py-2 text-xs leading-tight sm:px-4 sm:py-1.5 sm:text-sm">
