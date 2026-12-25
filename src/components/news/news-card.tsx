@@ -101,6 +101,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
   const [commentBody, setCommentBody] = useState('')
   const [sendingComment, setSendingComment] = useState(false)
   const [reacting, setReacting] = useState(false)
+  const [reactionsExpanded, setReactionsExpanded] = useState(false)
   const isAdmin = hasAdminSession()
 
   useEffect(() => {
@@ -229,7 +230,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-          {NEWS_REACTIONS.map((reaction) => {
+          {(reactionsExpanded ? NEWS_REACTIONS : NEWS_REACTIONS.slice(0, 2)).map((reaction) => {
             const selected = snapshot?.myReaction === reaction
             const count = snapshot?.counts[reaction] ?? 0
             return (
@@ -250,6 +251,16 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
               </button>
             )
           })}
+          {NEWS_REACTIONS.length > 2 && (
+            <button
+              type="button"
+              aria-expanded={reactionsExpanded}
+              onClick={() => setReactionsExpanded((expanded) => !expanded)}
+              className="inline-flex min-h-9 items-center rounded-full border border-dashed bg-background px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
+            </button>
+          )}
           <button
             type="button"
             aria-expanded={commentsOpen}
