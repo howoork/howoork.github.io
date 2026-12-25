@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { Info, RefreshCw, Search } from 'lucide-react'
+import { History, Info, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -12,12 +12,19 @@ import { capitalize } from '@/components/homework/subjects'
 import { getNews } from '@/lib/news.functions'
 import { SCHOOL_TIMEZONE } from '@/lib/homework'
 import { cn } from '@/lib/utils'
+import { getSiteUpdates, type SiteUpdate } from '@/lib/site-updates'
 
 const AUTO_REFRESH_MS = 2 * 60 * 1000
 
 export const Route = createFileRoute('/news')({
   head: () => ({ meta: [{ title: 'Информация — 5 «В»' }] }),
-  loader: () => getNews(),
+  loader: async () => {
+    const [newsData, siteUpdates] = await Promise.all([
+      getNews(),
+      getSiteUpdates().catch(() => [] as SiteUpdate[]),
+    ])
+    return { ...newsData, siteUpdates }
+  },
   staleTime: 0,
   pendingComponent: NewsSkeleton,
   errorComponent: NewsError,
@@ -30,8 +37,17 @@ const timeFormat = new Intl.DateTimeFormat('ru-RU', {
   timeZone: SCHOOL_TIMEZONE,
 })
 
+const updateDateFormat = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: SCHOOL_TIMEZONE,
+})
+
 function NewsPage() {
-  const { items, fetchedAt, submissionsLoadError } = Route.useLoaderData()
+  const { items, fetchedAt, submissionsLoadError, siteUpdates } = Route.useLoaderData()
   const router = useRouter()
   const [type, setType] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -173,6 +189,36 @@ function NewsPage() {
             </ul>
           )}
         </main>
+
+        <section className="mt-14" aria-labelledby="site-updates-heading">
+          <div className="mb-4 flex items-center gap-2">
+            <History className="size-6 text-primary" aria-hidden />
+            <h2 id="site-updates-heading" className="font-display text-4xl font-bold">
+              История обновлений сайта
+            </h2>
+          </div>
+          {siteUpdates.length === 0 ? (
+            <div className="rounded-xl border border-dashed bg-card/70 p-5 text-sm text-muted-foreground">
+              Пока нет опубликованных обновлений.
+            </div>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {siteUpdates.map((update) => (
+                <li key={update.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="break-words font-bold text-primary">{update.title}</h3>
+                    <time className="shrink-0 text-xs text-muted-foreground" dateTime={update.created_at}>
+                      {updateDateFormat.format(new Date(update.created_at))}
+                    </time>
+                  </div>
+                  <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                    {update.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
 
         <footer className="mt-auto pt-2 text-sm text-violet-600">
           <a
