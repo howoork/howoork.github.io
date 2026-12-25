@@ -842,3 +842,55 @@ code {
     animation: none;
   }
 }
+
+
+/* Mobile admin section tabs: override the shared horizontal Tabs height. */
+.admin-content-tabs-list {
+  display: grid !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 4.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.admin-content-tabs-trigger {
+  display: flex !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0;
+  min-height: 4rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  white-space: normal;
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+
+@media (min-width: 40rem) {
+  .admin-content-tabs-list {
+    display: inline-grid !important;
+    width: auto !important;
+    height: 2.25rem !important;
+    min-height: 0;
+    grid-template-columns: auto auto auto;
+    gap: 0;
+  }
+
+  .admin-content-tabs-trigger {
+    width: auto !important;
+    height: calc(100% - 1px) !important;
+    min-height: 0;
+    flex-direction: row;
+    gap: 0.375rem;
+    padding: 0.375rem 1rem;
+    font-size: 0.875rem;
+    line-height: normal;
+    white-space: nowrap;
+  }
+}
