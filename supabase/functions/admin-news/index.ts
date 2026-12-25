@@ -37,15 +37,25 @@ Deno.serve(async (request) => {
       if (!status) return json({ message: 'Неизвестный список новостей' }, 400)
       const { data, error } = await admin
         .from('news_submissions')
+<<<<<<< HEAD
         .select('id, author_name, news_date, type, title, body, link, status, created_at')
         .eq('status', status)
+=======
+        .select('id, author_name, news_date, type, title, body, link, status, created_at, image_url, is_pinned')
+        .eq('status', status)
+        .order('is_pinned', { ascending: false })
+>>>>>>> parent of e495a8d (up)
         .order('created_at', { ascending: status === 'pending' })
         .limit(status === 'approved' ? 300 : 100)
       if (error) {
         console.error('Unable to load news queue', error.message)
         return json({ message: 'Не удалось загрузить список новостей' }, 500)
       }
+<<<<<<< HEAD
       return json({ version: 1, status, items: data ?? [] })
+=======
+      return json({ version: 2, status, items: data ?? [] })
+>>>>>>> parent of e495a8d (up)
     }
 
     if (body.action === 'review') {
@@ -54,9 +64,24 @@ Deno.serve(async (request) => {
       if (!/^[0-9a-f-]{36}$/i.test(id) || (status !== 'approved' && status !== 'rejected')) {
         return json({ message: 'Неверные данные проверки' }, 400)
       }
+<<<<<<< HEAD
       const { data, error } = await admin
         .from('news_submissions')
         .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: authData.user.id })
+=======
+      if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
+        return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
+      }
+      const { data, error } = await admin
+        .from('news_submissions')
+        .update({
+          status,
+          image_url: imageUrl || null,
+          is_pinned: status === 'approved' && isPinned,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: authData.user.id,
+        })
+>>>>>>> parent of e495a8d (up)
         .eq('id', id)
         .eq('status', 'pending')
         .select('id')
@@ -69,6 +94,29 @@ Deno.serve(async (request) => {
       return json({ ok: true })
     }
 
+<<<<<<< HEAD
+=======
+    if (body.action === 'pin') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      if (!/^[0-9a-f-]{36}$/i.test(id) || typeof body.is_pinned !== 'boolean') {
+        return json({ message: 'Неверные данные закрепления новости' }, 400)
+      }
+      const { data, error } = await admin
+        .from('news_submissions')
+        .update({ is_pinned: body.is_pinned })
+        .eq('id', id)
+        .eq('status', 'approved')
+        .select('id')
+        .maybeSingle()
+      if (error) {
+        console.error('Unable to pin news', error.message)
+        return json({ message: 'Не удалось изменить закрепление новости' }, 500)
+      }
+      if (!data) return json({ message: 'Опубликованная новость не найдена' }, 404)
+      return json({ ok: true })
+    }
+
+>>>>>>> parent of e495a8d (up)
     if (body.action === 'edit') {
       const id = typeof body.id === 'string' ? body.id : ''
       const authorName = typeof body.author_name === 'string' ? body.author_name.trim() : ''
@@ -93,6 +141,25 @@ Deno.serve(async (request) => {
         }
       }
 
+<<<<<<< HEAD
+=======
+      const update: Record<string, unknown> = {
+        author_name: authorName,
+        news_date: newsDate,
+        type,
+        title,
+        body: content,
+        link: link || null,
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'image_url')) {
+        const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
+        if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
+          return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
+        }
+        update.image_url = imageUrl || null
+      }
+
+>>>>>>> parent of e495a8d (up)
       const { data, error } = await admin
         .from('news_submissions')
         .update({ author_name: authorName, news_date: newsDate, type, title, body: content, link: link || null })

@@ -61,7 +61,11 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission[]> {
   if (!isSupabaseConfigured()) return []
   const query = new URLSearchParams({
+<<<<<<< HEAD
     select: 'id,author_name,news_date,type,title,body,link,created_at',
+=======
+    select: 'id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned',
+>>>>>>> parent of e495a8d (up)
     status: 'eq.approved',
     order: 'news_date.desc,created_at.desc',
     limit: '300',
@@ -144,7 +148,11 @@ export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise
     status?: 'pending' | 'approved'
     items?: AdminNewsSubmission[]
   }>('admin-news', { action: 'list', status })
+<<<<<<< HEAD
   if (result.version !== 1 || result.status !== status || !Array.isArray(result.items)) {
+=======
+  if (result.version !== 2 || result.status !== status || !Array.isArray(result.items)) {
+>>>>>>> parent of e495a8d (up)
     throw new Error('Серверная функция новостей устарела. Обнови проект и разверни admin-news.')
   }
   return result.items
