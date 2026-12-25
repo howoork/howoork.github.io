@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { CalendarDays, RefreshCw, Sparkles } from 'lucide-react'
+import { CalendarDays, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { HomeworkCard } from '@/components/homework/homework-card'
 import { SubmissionControls } from '@/components/homework/submission-controls'
@@ -66,6 +67,15 @@ function relativeDay(date: string, today: string): string {
   return `${-diff} ${plural(-diff, 'день', 'дня', 'дней')} назад`
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .toLocaleLowerCase('ru')
+    .replace(/ё/g, 'е')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function plural(n: number, one: string, few: string, many: string): string {
   const mod10 = n % 10
   const mod100 = n % 100
@@ -93,6 +103,7 @@ function Home() {
   const { done, toggle } = useDone()
   const [view, setView] = useState<View>('upcoming')
   const [subject, setSubject] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const today = todayIso()
 
@@ -128,15 +139,29 @@ function Home() {
     [items],
   )
 
+  const normalizedSearch = normalizeSearchText(searchQuery)
+
   const groups = useMemo(() => {
     const filtered = items.filter((item) => {
       if (subject && item.subject !== subject) return false
+
+      // A search is intended to find relevant, current homework only.
+      // Unknown dates and past assignments are excluded while searching.
+      if (normalizedSearch) {
+        if (!item.date || item.date < today) return false
+        const searchableText = normalizeSearchText(`${item.subject} ${item.task}`)
+        const terms = normalizedSearch.split(' ')
+        return terms.every((term) => searchableText.includes(term))
+      }
+
       if (view === 'upcoming') return !item.date || item.date >= today
       if (view === 'past') return !!item.date && item.date < today
       return true
     })
-    return groupByDay(filtered, view === 'past' ? 'desc' : 'asc')
-  }, [items, subject, view, today])
+    return groupByDay(filtered, normalizedSearch || view !== 'past' ? 'asc' : 'desc')
+  }, [items, subject, view, today, normalizedSearch])
+
+  const visibleCount = groups.reduce((total, group) => total + group.items.length, 0)
 
   // The banner shows homework for tomorrow (or the next school day after it):
   // today's homework has already been handed in.
@@ -186,18 +211,63 @@ function Home() {
         <NextUp date={nextDate} today={today} count={nextItems.length} left={nextLeft} />
 
         <nav className="mt-10 flex flex-col gap-4" aria-label="Фильтры">
+          <div className="relative w-full max-w-xl">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <label htmlFor="homework-search" className="sr-only">
+              Поиск по актуальным домашним заданиям
+            </label>
+            <Input
+              id="homework-search"
+              type="text"
+              value={searchQuery}
+              onChange={(event) => {
+                const value = event.target.value
+                setSearchQuery(value)
+                if (value.trim()) setView('upcoming')
+              }}
+              placeholder="Найти задание, например: выучить наизусть"
+              autoComplete="off"
+              className="h-11 rounded-xl bg-card pl-10 pr-10 shadow-sm"
+            />
+            {searchQuery && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSearchQuery('')}
+                className="absolute top-1/2 right-1 -translate-y-1/2"
+                aria-label="Очистить поиск"
+                title="Очистить поиск"
+              >
+                <X />
+              </Button>
+            )}
+          </div>
+          {normalizedSearch && (
+            <p className="text-sm text-muted-foreground" role="status">
+              Поиск показывает задания на сегодня и будущие даты.
+            </p>
+          )}
           <div className="inline-flex w-fit rounded-xl border bg-card p-1 shadow-sm">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
                 type="button"
-                aria-pressed={view === v.id}
+                aria-pressed={normalizedSearch ? v.id === 'upcoming' : view === v.id}
+                disabled={!!normalizedSearch && v.id !== 'upcoming'}
                 onClick={() => setView(v.id)}
                 className={cn(
                   'rounded-lg px-4 py-2 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none',
-                  view === v.id
+                  view === v.id && !normalizedSearch
                     ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
+                    : normalizedSearch && v.id === 'upcoming'
+                      ? 'bg-primary text-primary-foreground'
+                      : normalizedSearch && v.id !== 'upcoming'
+                        ? 'cursor-not-allowed text-muted-foreground/50'
+                        : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {v.label}
@@ -224,8 +294,13 @@ function Home() {
         </nav>
 
         <main className="mt-8 flex-1">
+          {normalizedSearch && groups.length > 0 && (
+            <p className="mb-5 text-sm font-semibold text-muted-foreground" role="status" aria-live="polite">
+              Найдено {visibleCount} {plural(visibleCount, 'задание', 'задания', 'заданий')}
+            </p>
+          )}
           {groups.length === 0 ? (
-            <EmptyState view={view} filtered={subject !== null} />
+            <EmptyState view={view} filtered={subject !== null} searchQuery={searchQuery.trim()} />
           ) : (
             <div className="flex flex-col gap-10">
               {groups.map((group) => (
@@ -369,9 +444,18 @@ function SubjectChip({
   )
 }
 
-function EmptyState({ view, filtered }: { view: View; filtered: boolean }) {
-  const text =
-    view === 'past'
+function EmptyState({
+  view,
+  filtered,
+  searchQuery,
+}: {
+  view: View
+  filtered: boolean
+  searchQuery: string
+}) {
+  const text = searchQuery
+    ? `По запросу «${searchQuery}» на сегодня и будущие даты заданий не найдено.`
+    : view === 'past'
       ? 'Прошедших заданий пока нет.'
       : view === 'upcoming'
         ? 'На ближайшие дни ничего не задано.'
@@ -379,9 +463,11 @@ function EmptyState({ view, filtered }: { view: View; filtered: boolean }) {
   return (
     <div className="rounded-2xl border border-dashed bg-card/70 p-10 text-center">
       <p className="font-display text-3xl font-bold">{text}</p>
-      {filtered && (
+      {searchQuery ? (
+        <p className="mt-2 text-muted-foreground">Попробуйте изменить запрос или очистить поиск.</p>
+      ) : filtered ? (
         <p className="mt-2 text-muted-foreground">Попробуйте выбрать «Все предметы».</p>
-      )}
+      ) : null}
     </div>
   )
 }
