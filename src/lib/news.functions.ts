@@ -22,6 +22,7 @@ export async function getNews() {
     studentItems = approved.map((item) => ({
       id: `student-news-${item.id}`,
       date: parseDate(item.news_date, todayIso()),
+      publishedAt: item.created_at,
       rawDate: item.news_date,
       type: item.type,
       title: item.title,
