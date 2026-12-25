@@ -27,7 +27,7 @@ export async function getNews() {
       title: item.title,
       text: item.body,
       link: item.link ?? '',
-      authorName: item.author_name,
+      authorName: item.is_anonymous ? undefined : item.author_name,
       imageUrl: item.image_url ?? null,
       isPinned: item.is_pinned ?? false,
       source: 'student' as const,

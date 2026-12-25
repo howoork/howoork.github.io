@@ -51,6 +51,7 @@ Deno.serve(async (request) => {
   try {
     const body = (await request.json()) as {
       authorName?: unknown
+      isAnonymous?: unknown
       newsDate?: unknown
       type?: unknown
       title?: unknown
@@ -68,7 +69,8 @@ Deno.serve(async (request) => {
       return json({ id: crypto.randomUUID() }, 201)
     }
 
-    const authorName = typeof body.authorName === 'string' ? body.authorName.trim() : ''
+    const isAnonymous = body.isAnonymous === true
+    const authorName = isAnonymous ? 'Анонимно' : typeof body.authorName === 'string' ? body.authorName.trim() : ''
     const newsDate = typeof body.newsDate === 'string' ? body.newsDate : ''
     const type = typeof body.type === 'string' ? body.type.trim() : ''
     const title = typeof body.title === 'string' ? body.title.trim() : ''
@@ -172,6 +174,7 @@ Deno.serve(async (request) => {
       .from('news_submissions')
       .insert({
         author_name: authorName,
+        is_anonymous: isAnonymous,
         news_date: newsDate,
         type,
         title,

@@ -48,6 +48,7 @@ export function NewsSubmissionControls() {
   const [formOpen, setFormOpen] = useState(false)
   const [trackingOpen, setTrackingOpen] = useState(false)
   const [authorName, setAuthorName] = useState('')
+  const [isAnonymous, setIsAnonymous] = useState(false)
   const [newsDate, setNewsDate] = useState(todayIso())
   const [type, setType] = useState('Объявление')
   const [customType, setCustomType] = useState('')
@@ -91,11 +92,11 @@ export function NewsSubmissionControls() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!authorName.trim() || !newsDate || !resolvedType || !title.trim() || !body.trim()) {
-      toast.error('Заполни имя, дату, тип, заголовок и текст новости')
+    if ((!isAnonymous && !authorName.trim()) || !newsDate || !resolvedType || !title.trim() || !body.trim()) {
+      toast.error(isAnonymous ? 'Заполни дату, тип, заголовок и текст новости' : 'Заполни имя, дату, тип, заголовок и текст новости')
       return
     }
-    if (authorName.trim().length > 60 || resolvedType.length > 50 || title.trim().length > 140 || body.trim().length > 5000 || link.trim().length > 500) {
+    if ((!isAnonymous && authorName.trim().length > 60) || resolvedType.length > 50 || title.trim().length > 140 || body.trim().length > 5000 || link.trim().length > 500) {
       toast.error('Проверь длину введённых данных')
       return
     }
@@ -123,10 +124,12 @@ export function NewsSubmissionControls() {
 
     setSending(true)
     const trackingToken = createTrackingToken()
+    const resolvedAuthorName = isAnonymous ? 'Анонимно' : authorName.trim()
     try {
       const imageUrl = imageFile
         ? await uploadNewsSubmissionImage(imageFile, {
-            authorName: authorName.trim(),
+            authorName: resolvedAuthorName,
+            isAnonymous,
             newsDate,
             type: resolvedType,
             title: title.trim(),
@@ -137,7 +140,8 @@ export function NewsSubmissionControls() {
           })
         : undefined
       const result = await submitNews({
-        authorName: authorName.trim(),
+        authorName: resolvedAuthorName,
+        isAnonymous,
         newsDate,
         type: resolvedType,
         title: title.trim(),
@@ -161,6 +165,7 @@ export function NewsSubmissionControls() {
         toast.success('Новость отправлена, но браузер не сохранил историю предложений')
       }
       setAuthorName('')
+      setIsAnonymous(false)
       setNewsDate(todayIso())
       setType('Объявление')
       setCustomType('')
@@ -192,10 +197,27 @@ export function NewsSubmissionControls() {
             <DialogDescription>Новость появится в общей ленте только после проверки администратором.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="news-submission-author">Твоё имя</Label>
-              <Input id="news-submission-author" value={authorName} onChange={(event) => setAuthorName(event.target.value)} maxLength={60} autoComplete="name" placeholder="Например, Константин" required />
-            </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3">
+              <input
+                type="checkbox"
+                checked={isAnonymous}
+                onChange={(event) => setIsAnonymous(event.target.checked)}
+                disabled={sending}
+                className="mt-1 size-4 accent-primary"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Отправить анонимно</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Имя не будет показано рядом с опубликованной новостью.
+                </span>
+              </span>
+            </label>
+            {!isAnonymous && (
+              <div className="space-y-2">
+                <Label htmlFor="news-submission-author">Твоё имя</Label>
+                <Input id="news-submission-author" value={authorName} onChange={(event) => setAuthorName(event.target.value)} maxLength={60} autoComplete="name" placeholder="Например, Константин" required />
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="news-submission-date">Дата новости</Label>
               <Input id="news-submission-date" type="date" value={newsDate} onChange={(event) => setNewsDate(event.target.value)} required />

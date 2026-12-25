@@ -38,6 +38,7 @@ export type PublicNewsSubmission = {
   created_at: string
   image_url?: string | null
   is_pinned?: boolean
+  is_anonymous?: boolean
 }
 
 export type AdminNewsSubmission = PublicNewsSubmission & {
@@ -77,9 +78,11 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
     })
   }
 
-  // The newer database may have optional image/pin fields; fall back to the
-  // original columns so the public news feed also works with the legacy schema.
-  let response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
+  // Support both the current schema and older databases during migration rollout.
+  let response = await load('id,author_name,news_date,type,title,body,link,created_at,is_anonymous,image_url,is_pinned')
+  if (!response.ok) {
+    response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
+  }
   if (!response.ok) {
     response = await load(
       'id,author_name,news_date,type,title,body,link,created_at',
@@ -127,6 +130,7 @@ export async function uploadNewsSubmissionImage(
   file: File,
   input: {
     authorName: string
+    isAnonymous: boolean
     newsDate: string
     type: string
     title: string
@@ -182,6 +186,7 @@ export async function uploadNewsSubmissionImage(
 
 export async function submitNews(input: {
   authorName: string
+  isAnonymous: boolean
   newsDate: string
   type: string
   title: string
@@ -253,8 +258,6 @@ export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise
     newsFeaturesAvailable?: boolean
   }>('admin-news', { action: 'list', status })
 
-  // Accept both the original API and the newer API deployed with image/pin
-  // support. The moderation screen below only needs the original fields.
   if ((result.version !== 1 && result.version !== 2) || result.status !== status || !Array.isArray(result.items)) {
     throw new Error('Функция admin-news вернула неожиданный ответ. Проверь её развёртывание в Supabase.')
   }

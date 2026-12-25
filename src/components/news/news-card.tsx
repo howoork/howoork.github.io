@@ -1,19 +1,34 @@
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   AlertTriangle,
   CalendarHeart,
   ClipboardCheck,
   ExternalLink,
   Megaphone,
+  MessageCircle,
   Newspaper,
   PartyPopper,
   Pin,
+  Send,
+  Trash2,
   Trophy,
   Bus,
   Users,
   type LucideIcon,
 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import type { NewsItem } from '@/lib/news'
+import {
+  deleteNewsComment,
+  getNewsInteractions,
+  NEWS_REACTIONS,
+  setNewsReaction,
+  submitNewsComment,
+  type NewsInteractionSnapshot,
+  type NewsReaction,
+} from '@/lib/news-interactions'
+import { hasAdminSession } from '@/lib/submissions'
 import { capitalize } from '@/components/homework/subjects'
 import { cn } from '@/lib/utils'
 
@@ -69,9 +84,89 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 })
 
+const commentDateFormat = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
 export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: boolean }) {
   const { icon: Icon, hue } = newsStyle(item.type)
   const dateLabel = item.date ? dateFormat.format(new Date(item.date)) : item.rawDate
+  const [snapshot, setSnapshot] = useState<NewsInteractionSnapshot | null>(null)
+  const [interactionError, setInteractionError] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [commentAuthor, setCommentAuthor] = useState('')
+  const [commentBody, setCommentBody] = useState('')
+  const [sendingComment, setSendingComment] = useState(false)
+  const [reacting, setReacting] = useState(false)
+  const isAdmin = hasAdminSession()
+
+  useEffect(() => {
+    let active = true
+    void getNewsInteractions(item.id)
+      .then((result) => {
+        if (active) setSnapshot(result)
+      })
+      .catch(() => {
+        if (active) setInteractionError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [item.id])
+
+  async function onReaction(reaction: NewsReaction) {
+    if (reacting) return
+    setReacting(true)
+    try {
+      const next = await setNewsReaction(item.id, snapshot?.myReaction === reaction ? null : reaction)
+      setSnapshot(next)
+      setInteractionError(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось сохранить реакцию')
+    } finally {
+      setReacting(false)
+    }
+  }
+
+  async function onComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const author = commentAuthor.trim()
+    const body = commentBody.trim()
+    if (!author || !body) {
+      toast.error('Укажи имя и напиши комментарий')
+      return
+    }
+    if (author.length > 60 || body.length > 800) {
+      toast.error('Имя или комментарий слишком длинные')
+      return
+    }
+    setSendingComment(true)
+    try {
+      const next = await submitNewsComment(item.id, author, body)
+      setSnapshot(next)
+      setCommentBody('')
+      setInteractionError(false)
+      toast.success('Комментарий добавлен')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось отправить комментарий')
+    } finally {
+      setSendingComment(false)
+    }
+  }
+
+  async function onDeleteComment(commentId: string) {
+    try {
+      const next = await deleteNewsComment(item.id, commentId)
+      setSnapshot(next)
+      toast.success('Комментарий удалён')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось удалить комментарий')
+    }
+  }
+
   return (
     <li
       className="flex gap-4 rounded-xl border bg-card p-4 shadow-sm"
@@ -131,6 +226,114 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
             <ExternalLink className="size-4" aria-hidden />
             Подробнее
           </a>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+          {NEWS_REACTIONS.map((reaction) => {
+            const selected = snapshot?.myReaction === reaction
+            const count = snapshot?.counts[reaction] ?? 0
+            return (
+              <button
+                key={reaction}
+                type="button"
+                aria-label={`Реакция ${reaction}, ${count}`}
+                aria-pressed={selected}
+                disabled={reacting || interactionError}
+                onClick={() => void onReaction(reaction)}
+                className={cn(
+                  'inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                  selected ? 'border-primary bg-primary/10' : 'bg-muted/50 hover:bg-muted',
+                )}
+              >
+                <span>{reaction}</span>
+                {count > 0 && <span className="text-xs font-semibold tabular-nums">{count}</span>}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            aria-expanded={commentsOpen}
+            onClick={() => setCommentsOpen((open) => !open)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-muted/50 px-3 text-sm font-semibold hover:bg-muted"
+          >
+            <MessageCircle className="size-4" />
+            Комментарии
+            <span className="text-xs tabular-nums">{snapshot?.comments.length ?? 0}</span>
+          </button>
+        </div>
+
+        {interactionError && (
+          <p className="mt-2 text-xs text-muted-foreground" role="status">
+            Реакции и комментарии временно недоступны.
+          </p>
+        )}
+
+        {commentsOpen && (
+          <section className="mt-3 space-y-3 rounded-xl border bg-muted/20 p-3" aria-label="Комментарии к новости">
+            {snapshot?.comments.length ? (
+              <div className="space-y-3">
+                {snapshot.comments.map((comment) => (
+                  <article key={comment.id} className="rounded-lg bg-background p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-bold">{comment.author_name}</p>
+                        <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
+                          {commentDateFormat.format(new Date(comment.created_at))}
+                        </time>
+                      </div>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteComment(comment.id)}
+                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Удалить комментарий"
+                          title="Удалить комментарий"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-2 break-words whitespace-pre-wrap text-sm">{comment.body}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="py-2 text-center text-sm text-muted-foreground">Пока нет комментариев. Будь первым!</p>
+            )}
+
+            <form onSubmit={(event) => void onComment(event)} className="space-y-2 border-t pt-3">
+              <input
+                value={commentAuthor}
+                onChange={(event) => setCommentAuthor(event.target.value)}
+                maxLength={60}
+                placeholder="Твоё имя"
+                aria-label="Твоё имя для комментария"
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                required
+              />
+              <textarea
+                value={commentBody}
+                onChange={(event) => setCommentBody(event.target.value)}
+                maxLength={800}
+                rows={3}
+                placeholder="Написать комментарий..."
+                aria-label="Текст комментария"
+                className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                required
+              />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground">{commentBody.length}/800</span>
+                <button
+                  type="submit"
+                  disabled={sendingComment || !commentAuthor.trim() || !commentBody.trim()}
+                  className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Send className="size-4" />
+                  {sendingComment ? 'Отправляем…' : 'Отправить'}
+                </button>
+              </div>
+            </form>
+          </section>
         )}
       </div>
     </li>
