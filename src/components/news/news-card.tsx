@@ -269,70 +269,95 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         )}
 
         {commentsOpen && (
-          <section className="mt-3 space-y-3 rounded-xl border bg-muted/20 p-3" aria-label="Комментарии к новости">
-            {snapshot?.comments.length ? (
-              <div className="space-y-3">
-                {snapshot.comments.map((comment) => (
-                  <article key={comment.id} className="rounded-lg bg-background p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="break-words text-sm font-bold">{comment.author_name}</p>
-                        <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
-                          {commentDateFormat.format(new Date(comment.created_at))}
-                        </time>
-                      </div>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => void onDeleteComment(comment.id)}
-                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          aria-label="Удалить комментарий"
-                          title="Удалить комментарий"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-2 break-words whitespace-pre-wrap text-sm">{comment.body}</p>
-                  </article>
-                ))}
+          <section
+            className="mt-4 space-y-4 rounded-xl border border-border/70 bg-muted/20 p-3"
+            aria-label="Комментарии к новости"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 px-1">
+                <MessageCircle className="size-4 text-primary" />
+                <h3 className="text-sm font-bold">Комментарии</h3>
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                  {snapshot?.comments.length ?? 0}
+                </span>
               </div>
-            ) : (
-              <p className="py-2 text-center text-sm text-muted-foreground">Пока нет комментариев. Будь первым!</p>
-            )}
 
-            <form onSubmit={(event) => void onComment(event)} className="space-y-2 border-t pt-3">
-              <input
-                value={commentAuthor}
-                onChange={(event) => setCommentAuthor(event.target.value)}
-                maxLength={60}
-                placeholder="Твоё имя"
-                aria-label="Твоё имя для комментария"
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                required
-              />
-              <textarea
-                value={commentBody}
-                onChange={(event) => setCommentBody(event.target.value)}
-                maxLength={800}
-                rows={3}
-                placeholder="Написать комментарий..."
-                aria-label="Текст комментария"
-                className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                required
-              />
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-muted-foreground">{commentBody.length}/800</span>
-                <button
-                  type="submit"
-                  disabled={sendingComment || !commentAuthor.trim() || !commentBody.trim()}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Send className="size-4" />
-                  {sendingComment ? 'Отправляем…' : 'Отправить'}
-                </button>
+              {snapshot?.comments.length ? (
+                <div className="space-y-2">
+                  {snapshot.comments.map((comment) => (
+                    <article
+                      key={comment.id}
+                      className="rounded-xl border border-border/70 bg-background p-3 shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-bold">{comment.author_name}</p>
+                          <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
+                            {commentDateFormat.format(new Date(comment.created_at))}
+                          </time>
+                        </div>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => void onDeleteComment(comment.id)}
+                            className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            aria-label="Удалить комментарий"
+                            title="Удалить комментарий"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-2 break-words whitespace-pre-wrap text-sm">{comment.body}</p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-border bg-background/60 px-3 py-5 text-center text-sm text-muted-foreground">
+                  Пока нет комментариев. Будь первым!
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-primary/30 bg-primary/[0.07] p-3 shadow-sm">
+              <div className="mb-3 flex items-center gap-2">
+                <Send className="size-4 text-primary" />
+                <h3 className="text-sm font-bold">Оставить комментарий</h3>
               </div>
-            </form>
+
+              <form onSubmit={(event) => void onComment(event)} className="space-y-2">
+                <input
+                  value={commentAuthor}
+                  onChange={(event) => setCommentAuthor(event.target.value)}
+                  maxLength={60}
+                  placeholder="Твоё имя"
+                  aria-label="Твоё имя для комментария"
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  required
+                />
+                <textarea
+                  value={commentBody}
+                  onChange={(event) => setCommentBody(event.target.value)}
+                  maxLength={800}
+                  rows={3}
+                  placeholder="Написать комментарий..."
+                  aria-label="Текст комментария"
+                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  required
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-muted-foreground">{commentBody.length}/800</span>
+                  <button
+                    type="submit"
+                    disabled={sendingComment || !commentAuthor.trim() || !commentBody.trim()}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Send className="size-4" />
+                    {sendingComment ? 'Отправляем…' : 'Отправить'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </section>
         )}
       </div>
