@@ -24,7 +24,7 @@ export function NotFoundPage() {
   )
 }
 
-export function RouteErrorPage({ reset }: ErrorComponentProps) {
+export function RouteErrorPage({ reset, error }: ErrorComponentProps) {
   const router = useRouter()
 
   return (
@@ -36,6 +36,12 @@ export function RouteErrorPage({ reset }: ErrorComponentProps) {
         <p role="alert" className="text-muted-foreground">
           Please try again, or return to the home page.
         </p>
+        {typeof window !== 'undefined' &&
+          new URLSearchParams(window.location.search).get('debug') === '1' && (
+            <pre className="max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted p-3 text-left text-xs">
+              {error instanceof Error ? `${error.name}: ${error.message}` : String(error)}
+            </pre>
+          )}
         <div className="flex flex-wrap justify-center gap-3">
           <Button
             onClick={() => {
