@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Megaphone,
   Newspaper,
-  Pin,
   PartyPopper,
   Trophy,
   Bus,
@@ -85,22 +84,8 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         <Icon className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
-        {item.imageUrl && (
-          <img
-            src={item.imageUrl}
-            alt={`Изображение к новости: ${item.title}`}
-            loading="lazy"
-            decoding="async"
-            className="mb-3 max-h-72 w-full rounded-lg border object-cover"
-          />
-        )}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-extrabold tracking-wide uppercase">
           <span style={{ color: `oklch(0.45 0.14 ${hue})` }}>{capitalize(item.type)}</span>
-          {item.isPinned && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-bold tracking-normal text-primary normal-case">
-              <Pin className="size-3" aria-hidden /> Закреплено
-            </span>
-          )}
           {dateLabel && (
             <span className="font-semibold tracking-normal text-muted-foreground normal-case">
               {dateLabel}

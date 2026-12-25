@@ -29,8 +29,6 @@ export async function getNews() {
       link: item.link ?? '',
       authorName: item.author_name,
       source: 'student' as const,
-      imageUrl: item.image_url,
-      isPinned: item.is_pinned,
     }))
   } catch {
     // Keep the existing news feed visible while Supabase is temporarily unavailable.
@@ -38,7 +36,6 @@ export async function getNews() {
   }
 
   const items = [...existingItems, ...studentItems].sort((a, b) => {
-    if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1
     if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date)
     if (a.date && !b.date) return -1
     if (!a.date && b.date) return 1

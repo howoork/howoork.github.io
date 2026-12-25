@@ -246,24 +246,6 @@ export async function callAdminEndpoint<T>(
   return (await response.json()) as T
 }
 
-/** Upload a file using the current administrator session to a Supabase Storage bucket. */
-export async function uploadAdminStorageObject(bucket: string, path: string, file: File): Promise<string> {
-  if (!isSupabaseConfigured()) throw new Error('Подключение Supabase не настроено')
-  const session = await getValidAdminSession()
-  const encodedPath = path.split('/').map((part) => encodeURIComponent(part)).join('/')
-  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${session.access_token}`,
-      'Content-Type': file.type,
-    },
-    body: file,
-  })
-  if (!response.ok) throw await readError(response, 'Не удалось загрузить изображение')
-  return `${SUPABASE_URL}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`
-}
-
 async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
   return callAdminEndpoint<T>('admin-homework', body)
 }
