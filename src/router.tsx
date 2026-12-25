@@ -17,7 +17,36 @@ export const getRouter = () => {
     routeTree,
     basepath,
     history,
-    defaultErrorComponent: RouteErrorPage,
+    defaultErrorComponent: ({ error, reset }) => {
+      if (
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('debug') === '1'
+      ) {
+        return (
+          <main className="grid min-h-svh place-items-center px-6 py-16">
+            <div className="w-full max-w-3xl space-y-4">
+              <h1 className="text-2xl font-bold">Диагностика ошибки страницы</h1>
+              <pre className="max-h-[70svh] overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted p-4 text-left text-xs">
+                {error instanceof Error
+                  ? `${error.name}: ${error.message}\n\n${error.stack ?? ''}`
+                  : String(error)}
+              </pre>
+              <button
+                type="button"
+                className="rounded-lg border px-4 py-2"
+                onClick={() => {
+                  void router.invalidate()
+                  reset()
+                }}
+              >
+                Повторить
+              </button>
+            </div>
+          </main>
+        )
+      }
+      return <RouteErrorPage error={error} reset={reset} />
+    },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
   })
