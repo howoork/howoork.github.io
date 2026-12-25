@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { CalendarDays, RefreshCw, Search, Sparkles, X } from 'lucide-react'
+import { CalendarDays, RefreshCw, Search, Sparkles, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { HomeworkCard } from '@/components/homework/homework-card'
 import { SubmissionControls } from '@/components/homework/submission-controls'
 import { capitalize, subjectStyle } from '@/components/homework/subjects'
 import { useDone } from '@/components/homework/use-done'
+import { useFavorites } from '@/components/homework/use-favorites'
 import { getHomework } from '@/lib/homework.functions'
 import {
   SCHOOL_TIMEZONE,
@@ -101,7 +103,10 @@ function Home() {
   const { items, fetchedAt, submissionsLoadError } = Route.useLoaderData()
   const router = useRouter()
   const { done, toggle } = useDone()
+  const { favorites, toggle: toggleFavorite } = useFavorites()
   const [view, setView] = useState<View>('upcoming')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [hideDone, setHideDone] = useState(false)
   const [subject, setSubject] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -144,6 +149,9 @@ function Home() {
   const groups = useMemo(() => {
     const filtered = items.filter((item) => {
       if (subject && item.subject !== subject) return false
+      const key = doneKey(item)
+      if (favoritesOnly && !favorites[key]) return false
+      if (hideDone && done[key]) return false
 
       // A search is intended to find relevant, current homework only.
       // Unknown dates and past assignments are excluded while searching.
@@ -159,7 +167,7 @@ function Home() {
       return true
     })
     return groupByDay(filtered, normalizedSearch || view !== 'past' ? 'asc' : 'desc')
-  }, [items, subject, view, today, normalizedSearch])
+  }, [items, subject, view, today, normalizedSearch, favoritesOnly, favorites, hideDone, done])
 
   const visibleCount = groups.reduce((total, group) => total + group.items.length, 0)
 
@@ -251,28 +259,55 @@ function Home() {
               Поиск показывает задания на сегодня и будущие даты.
             </p>
           )}
-          <div className="inline-flex w-fit rounded-xl border bg-card p-1 shadow-sm">
-            {VIEWS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                aria-pressed={normalizedSearch ? v.id === 'upcoming' : view === v.id}
-                disabled={!!normalizedSearch && v.id !== 'upcoming'}
-                onClick={() => setView(v.id)}
-                className={cn(
-                  'rounded-lg px-4 py-2 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none',
-                  view === v.id && !normalizedSearch
-                    ? 'bg-primary text-primary-foreground'
-                    : normalizedSearch && v.id === 'upcoming'
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex w-fit rounded-xl border bg-card p-1 shadow-sm">
+              {VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={normalizedSearch ? v.id === 'upcoming' : view === v.id}
+                  disabled={!!normalizedSearch && v.id !== 'upcoming'}
+                  onClick={() => setView(v.id)}
+                  className={cn(
+                    'rounded-lg px-4 py-2 text-sm font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none',
+                    view === v.id && !normalizedSearch
                       ? 'bg-primary text-primary-foreground'
-                      : normalizedSearch && v.id !== 'upcoming'
-                        ? 'cursor-not-allowed text-muted-foreground/50'
-                        : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {v.label}
-              </button>
-            ))}
+                      : normalizedSearch && v.id === 'upcoming'
+                        ? 'bg-primary text-primary-foreground'
+                        : normalizedSearch && v.id !== 'upcoming'
+                          ? 'cursor-not-allowed text-muted-foreground/50'
+                          : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={favoritesOnly}
+              onClick={() => setFavoritesOnly((value) => !value)}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none',
+                favoritesOnly
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              <Star className={cn('size-4', favoritesOnly && 'fill-current')} aria-hidden />
+              Избранное
+            </button>
+            <label
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-semibold shadow-sm"
+              htmlFor="hide-completed-homework"
+            >
+              <Switch
+                id="hide-completed-homework"
+                checked={hideDone}
+                onCheckedChange={setHideDone}
+              />
+              <span>Скрыть выполненное</span>
+            </label>
           </div>
           {subjects.length > 1 && (
             <div className="flex flex-wrap gap-2">
@@ -295,12 +330,22 @@ function Home() {
 
         <main className="mt-8 flex-1">
           {normalizedSearch && groups.length > 0 && (
-            <p className="mb-5 text-sm font-semibold text-muted-foreground" role="status" aria-live="polite">
+            <p
+              className="mb-5 text-sm font-semibold text-muted-foreground"
+              role="status"
+              aria-live="polite"
+            >
               Найдено {visibleCount} {plural(visibleCount, 'задание', 'задания', 'заданий')}
             </p>
           )}
           {groups.length === 0 ? (
-            <EmptyState view={view} filtered={subject !== null} searchQuery={searchQuery.trim()} />
+            <EmptyState
+              view={view}
+              filtered={subject !== null || favoritesOnly || hideDone}
+              searchQuery={searchQuery.trim()}
+              favoritesOnly={favoritesOnly}
+              hideDone={hideDone}
+            />
           ) : (
             <div className="flex flex-col gap-10">
               {groups.map((group) => (
@@ -333,6 +378,8 @@ function Home() {
                         key={item.id}
                         item={item}
                         done={!!done[doneKey(item)]}
+                        favorite={!!favorites[doneKey(item)]}
+                        onToggleFavorite={(value) => toggleFavorite(doneKey(item), value)}
                         highlightTomorrow={
                           !!item.date &&
                           daysBetween(today, item.date) === 1 &&
@@ -448,23 +495,43 @@ function EmptyState({
   view,
   filtered,
   searchQuery,
+  favoritesOnly,
+  hideDone,
 }: {
   view: View
   filtered: boolean
   searchQuery: string
+  favoritesOnly: boolean
+  hideDone: boolean
 }) {
   const text = searchQuery
     ? `По запросу «${searchQuery}» на сегодня и будущие даты заданий не найдено.`
-    : view === 'past'
-      ? 'Прошедших заданий пока нет.'
-      : view === 'upcoming'
-        ? 'На ближайшие дни ничего не задано.'
-        : 'Заданий пока нет.'
+    : favoritesOnly && hideDone
+      ? 'В избранном нет невыполненных заданий.'
+      : favoritesOnly
+        ? 'В избранном пока нет заданий.'
+        : hideDone
+          ? 'Выполненных заданий не осталось — или пока нечего показывать.'
+          : view === 'past'
+            ? 'Прошедших заданий пока нет.'
+            : view === 'upcoming'
+              ? 'На ближайшие дни ничего не задано.'
+              : 'Заданий пока нет.'
   return (
     <div className="rounded-2xl border border-dashed bg-card/70 p-10 text-center">
       <p className="font-display text-3xl font-bold">{text}</p>
       {searchQuery ? (
-        <p className="mt-2 text-muted-foreground">Попробуйте изменить запрос или очистить поиск.</p>
+        <p className="mt-2 text-muted-foreground">
+          Попробуйте изменить запрос или очистить поиск.
+        </p>
+      ) : favoritesOnly ? (
+        <p className="mt-2 text-muted-foreground">
+          Добавляйте задания в избранное с помощью звёздочки на карточке.
+        </p>
+      ) : hideDone ? (
+        <p className="mt-2 text-muted-foreground">
+          Выключите «Скрыть выполненное», чтобы снова увидеть выполненные задания.
+        </p>
       ) : filtered ? (
         <p className="mt-2 text-muted-foreground">Попробуйте выбрать «Все предметы».</p>
       ) : null}

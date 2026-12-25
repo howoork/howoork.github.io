@@ -1,4 +1,4 @@
-import { Copy } from 'lucide-react'
+import { Copy, Star } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Checkbox } from '@/components/ui/checkbox'
@@ -34,13 +34,17 @@ function TaskText({ text }: { text: string }) {
 export function HomeworkCard({
   item,
   done,
+  favorite = false,
   onToggle,
+  onToggleFavorite,
   highlightTomorrow,
 }: {
   item: HomeworkItem
   done: boolean
+  favorite?: boolean
   highlightTomorrow: boolean
   onToggle: (done: boolean) => void
+  onToggleFavorite?: (favorite: boolean) => void
 }) {
   const { icon: Icon, hue } = subjectStyle(item.subject)
   const checkboxId = `done-${item.id}`
@@ -88,6 +92,21 @@ export function HomeworkCard({
           >
             {capitalize(item.subject)}
           </p>
+          {onToggleFavorite && (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(!favorite)}
+              title={favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+              aria-label={favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+              aria-pressed={favorite}
+              className={cn(
+                'inline-flex size-7 items-center justify-center rounded-md transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none',
+                favorite ? 'text-amber-500' : 'text-muted-foreground/65 hover:text-foreground',
+              )}
+            >
+              <Star className={cn('size-3.5', favorite && 'fill-current')} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void copyTask()}
