@@ -8,6 +8,8 @@ export type NewsItem = {
   id: string
   /** ISO date (YYYY-MM-DD), or null when the cell is empty or unreadable. */
   date: string | null
+  /** Exact publication timestamp when the source provides it. */
+  publishedAt?: string
   rawDate: string
   /** Kind of news as written in the sheet, e.g. «Объявление», «Событие». */
   type: string
