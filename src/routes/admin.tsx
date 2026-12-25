@@ -418,12 +418,6 @@ function AdminPage() {
                     <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
                     {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
                     <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
-<<<<<<< HEAD
-=======
-                    {activeList === 'approved' && item.is_pinned && (
-                      <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Pin className="size-3.5" /> Закреплена в ленте</p>
-                    )}
->>>>>>> parent of e495a8d (up)
                     <div className="mt-4 flex flex-wrap gap-2">
                       {activeList === 'pending' && (
                         <>
@@ -431,15 +425,6 @@ function AdminPage() {
                           <Button size="sm" variant="outline" onClick={() => void onReviewNews(item, 'rejected')} disabled={busyId === item.id}><X />Отклонить</Button>
                         </>
                       )}
-<<<<<<< HEAD
-=======
-                      {activeList === 'approved' && (
-                        <Button size="sm" variant="outline" onClick={() => void onToggleNewsPin(item)} disabled={busyId === item.id}>
-                          {item.is_pinned ? <PinOff /> : <Pin />}
-                          {item.is_pinned ? 'Открепить' : 'Закрепить'}
-                        </Button>
-                      )}
->>>>>>> parent of e495a8d (up)
                       <Button size="sm" variant="outline" onClick={() => openEditNews(item)} disabled={busyId === item.id}><Pencil />Изменить</Button>
                       <Button size="sm" variant="destructive" onClick={() => void onDeleteNews(item)} disabled={busyId === item.id}><Trash2 />Удалить</Button>
                     </div>
@@ -482,50 +467,6 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
 
-<<<<<<< HEAD
-=======
-      <Dialog open={publishingNews !== null} onOpenChange={(open) => { if (!open && !publishingNewsBusy) setPublishingNews(null) }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Опубликовать новость</DialogTitle>
-            <DialogDescription>Перед публикацией можно добавить изображение и решить, нужно ли закрепить новость вверху ленты.</DialogDescription>
-          </DialogHeader>
-          {publishingNews && (
-            <div className="space-y-4">
-              <div className="rounded-lg border bg-card p-3">
-                <p className="font-bold">{publishingNews.title}</p>
-                <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{publishingNews.body}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="publish-news-image">Картинка к новости (необязательно)</Label>
-                <Input
-                  id="publish-news-image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(event) => setPublishNewsImageFile(event.target.files?.[0] ?? null)}
-                />
-                <p className="text-xs text-muted-foreground">JPG, PNG, WebP или GIF. Максимальный размер — 5 МБ.</p>
-              </div>
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <Checkbox id="publish-news-pin" checked={publishNewsPinned} onCheckedChange={(checked) => setPublishNewsPinned(checked === true)} />
-                <div className="min-w-0">
-                  <Label htmlFor="publish-news-pin" className="flex cursor-pointer items-center gap-2 font-semibold"><Pin className="size-4" /> Закрепить новость</Label>
-                  <p className="mt-1 text-sm text-muted-foreground">Закреплённая новость будет отображаться выше остальных.</p>
-                </div>
-              </div>
-            </div>
-          )}
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-            <Button type="button" variant="outline" onClick={() => setPublishingNews(null)} disabled={publishingNewsBusy}>Отмена</Button>
-            <Button type="button" onClick={() => void onConfirmPublishNews()} disabled={publishingNewsBusy || !publishingNews}>
-              <Check />
-              {publishingNewsBusy ? 'Публикуем…' : 'Опубликовать'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
->>>>>>> parent of e495a8d (up)
       <Dialog open={editingNews !== null} onOpenChange={(open) => { if (!open && !savingNewsEdit) setEditingNews(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
@@ -539,17 +480,6 @@ function AdminPage() {
             <div className="space-y-2"><Label htmlFor="edit-news-title">Заголовок</Label><Input id="edit-news-title" value={editNewsTitle} onChange={(event) => setEditNewsTitle(event.target.value)} maxLength={140} required /></div>
             <div className="space-y-2"><Label htmlFor="edit-news-body">Текст</Label><Textarea id="edit-news-body" value={editNewsBody} onChange={(event) => setEditNewsBody(event.target.value)} maxLength={5000} rows={6} required /></div>
             <div className="space-y-2"><Label htmlFor="edit-news-link">Ссылка (необязательно)</Label><Input id="edit-news-link" type="url" value={editNewsLink} onChange={(event) => setEditNewsLink(event.target.value)} maxLength={500} placeholder="https://..." /></div>
-<<<<<<< HEAD
-=======
-            {editingNews.image_url && !editNewsImageFile && (
-              <img src={editingNews.image_url} alt="Текущее изображение новости" className="max-h-40 w-full rounded-lg border object-cover" />
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="edit-news-image">Изображение новости</Label>
-              <Input id="edit-news-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setEditNewsImageFile(event.target.files?.[0] ?? null)} />
-              <p className="text-xs text-muted-foreground">Можно добавить или заменить изображение. JPG, PNG, WebP или GIF, до 5 МБ.</p>
-            </div>
->>>>>>> parent of e495a8d (up)
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => setEditingNews(null)} disabled={savingNewsEdit}>Отмена</Button>
               <Button type="submit" disabled={savingNewsEdit}>{savingNewsEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>
