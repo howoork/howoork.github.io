@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { BookOpen, Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -478,10 +478,19 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
-                <TabsTrigger value="homework" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">Домашнее задание</TabsTrigger>
-                <TabsTrigger value="news" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm"><Newspaper className="size-4" />Новости</TabsTrigger>
-                <TabsTrigger value="updates" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm"><History className="size-4" />Обновления</TabsTrigger>
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+                <TabsTrigger value="homework" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+                  <BookOpen className="size-4" />
+                  <span>Домашнее задание</span>
+                </TabsTrigger>
+                <TabsTrigger value="news" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+                  <Newspaper className="size-4" />
+                  <span>Новости</span>
+                </TabsTrigger>
+                <TabsTrigger value="updates" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+                  <History className="size-4" />
+                  <span>Обновления</span>
+                </TabsTrigger>
               </TabsList>
             </Tabs>
 
@@ -568,11 +577,11 @@ function AdminPage() {
               <>
             <div className="mt-3" />
             <Tabs value={activeList} onValueChange={(value) => void onChangeList(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto">
-                <TabsTrigger value="pending" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">
+              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+                <TabsTrigger value="pending" className="h-auto min-w-0 whitespace-normal px-2 py-2 text-xs leading-tight sm:px-4 sm:py-1.5 sm:text-sm">
                   На проверке
                 </TabsTrigger>
-                <TabsTrigger value="approved" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">
+                <TabsTrigger value="approved" className="h-auto min-w-0 whitespace-normal px-2 py-2 text-xs leading-tight sm:px-4 sm:py-1.5 sm:text-sm">
                   Опубликованные
                 </TabsTrigger>
               </TabsList>
