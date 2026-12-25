@@ -478,16 +478,17 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
-                <TabsTrigger value="homework" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+                <TabsTrigger value="homework" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <BookOpen className="size-4" />
-                  <span>Домашнее задание</span>
+                  <span className="sm:hidden">ДЗ</span>
+                  <span className="hidden sm:inline">Домашнее задание</span>
                 </TabsTrigger>
-                <TabsTrigger value="news" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+                <TabsTrigger value="news" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <Newspaper className="size-4" />
                   <span>Новости</span>
                 </TabsTrigger>
-                <TabsTrigger value="updates" className="min-h-14 h-auto min-w-0 flex-col gap-1 whitespace-normal px-1.5 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-1.5 sm:px-4 sm:py-1.5 sm:text-sm">
+                <TabsTrigger value="updates" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <History className="size-4" />
                   <span>Обновления</span>
                 </TabsTrigger>
