@@ -230,37 +230,39 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-          {(reactionsExpanded ? NEWS_REACTIONS : NEWS_REACTIONS.slice(0, 2)).map((reaction) => {
-            const selected = snapshot?.myReaction === reaction
-            const count = snapshot?.counts[reaction] ?? 0
-            return (
+          <div className="flex flex-nowrap items-center gap-2">
+            {(reactionsExpanded ? NEWS_REACTIONS : NEWS_REACTIONS.slice(0, 2)).map((reaction) => {
+              const selected = snapshot?.myReaction === reaction
+              const count = snapshot?.counts[reaction] ?? 0
+              return (
+                <button
+                  key={reaction}
+                  type="button"
+                  aria-label={`Реакция ${reaction}, ${count}`}
+                  aria-pressed={selected}
+                  disabled={reacting || interactionError}
+                  onClick={() => void onReaction(reaction)}
+                  className={cn(
+                    'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    selected ? 'border-primary bg-primary/10' : 'bg-muted/50 hover:bg-muted',
+                  )}
+                >
+                  <span>{reaction}</span>
+                  {count > 0 && <span className="text-xs font-semibold tabular-nums">{count}</span>}
+                </button>
+              )
+            })}
+            {NEWS_REACTIONS.length > 2 && (
               <button
-                key={reaction}
                 type="button"
-                aria-label={`Реакция ${reaction}, ${count}`}
-                aria-pressed={selected}
-                disabled={reacting || interactionError}
-                onClick={() => void onReaction(reaction)}
-                className={cn(
-                  'inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                  selected ? 'border-primary bg-primary/10' : 'bg-muted/50 hover:bg-muted',
-                )}
+                aria-expanded={reactionsExpanded}
+                onClick={() => setReactionsExpanded((expanded) => !expanded)}
+                className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-dashed bg-background px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <span>{reaction}</span>
-                {count > 0 && <span className="text-xs font-semibold tabular-nums">{count}</span>}
+                {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
               </button>
-            )
-          })}
-          {NEWS_REACTIONS.length > 2 && (
-            <button
-              type="button"
-              aria-expanded={reactionsExpanded}
-              onClick={() => setReactionsExpanded((expanded) => !expanded)}
-              className="inline-flex min-h-9 items-center rounded-full border border-dashed bg-background px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
-            </button>
-          )}
+            )}
+          </div>
           <button
             type="button"
             aria-expanded={commentsOpen}
