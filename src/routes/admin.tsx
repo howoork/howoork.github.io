@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Newspaper, Pencil, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, LogOut, Newspaper, Pencil, Pin, PinOff, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,6 +26,8 @@ import {
   editNews,
   getAdminNewsQueue,
   reviewNews,
+  setNewsPinned,
+  uploadNewsImage,
   type AdminNewsSubmission,
 } from '@/lib/news-submissions'
 
@@ -82,7 +85,12 @@ function AdminPage() {
   const [editNewsTitle, setEditNewsTitle] = useState('')
   const [editNewsBody, setEditNewsBody] = useState('')
   const [editNewsLink, setEditNewsLink] = useState('')
+  const [editNewsImageFile, setEditNewsImageFile] = useState<File | null>(null)
   const [savingNewsEdit, setSavingNewsEdit] = useState(false)
+  const [publishingNews, setPublishingNews] = useState<AdminNewsSubmission | null>(null)
+  const [publishNewsPinned, setPublishNewsPinned] = useState(false)
+  const [publishNewsImageFile, setPublishNewsImageFile] = useState<File | null>(null)
+  const [publishingNewsBusy, setPublishingNewsBusy] = useState(false)
 
   async function loadQueue(list: AdminList = activeList, content: AdminContent = activeContent): Promise<boolean> {
     setLoading(true)
@@ -207,14 +215,64 @@ function AdminPage() {
     }
   }
 
+  function openPublishNews(item: AdminNewsSubmission) {
+    setPublishingNews(item)
+    setPublishNewsPinned(false)
+    setPublishNewsImageFile(null)
+  }
+
+  async function onConfirmPublishNews() {
+    if (!publishingNews) return
+    setPublishingNewsBusy(true)
+    setBusyId(publishingNews.id)
+    try {
+      const imageUrl = publishNewsImageFile
+        ? await uploadNewsImage(publishNewsImageFile, publishingNews.id)
+        : publishingNews.image_url
+      await reviewNews(publishingNews.id, 'approved', {
+        isPinned: publishNewsPinned,
+        imageUrl,
+      })
+      setNewsItems((current) => current.filter((entry) => entry.id !== publishingNews.id))
+      setPublishingNews(null)
+      setPublishNewsImageFile(null)
+      toast.success(publishNewsPinned ? 'Новость опубликована и закреплена' : 'Новость опубликована')
+    } catch (publishError) {
+      toast.error(publishError instanceof Error ? publishError.message : 'Не удалось опубликовать новость')
+    } finally {
+      setPublishingNewsBusy(false)
+      setBusyId(null)
+    }
+  }
+
   async function onReviewNews(item: AdminNewsSubmission, status: 'approved' | 'rejected') {
+    if (status === 'approved') {
+      openPublishNews(item)
+      return
+    }
     setBusyId(item.id)
     try {
       await reviewNews(item.id, status)
       setNewsItems((current) => current.filter((entry) => entry.id !== item.id))
-      toast.success(status === 'approved' ? 'Новость опубликована' : 'Новость отклонена')
+      toast.success('Новость отклонена')
     } catch (reviewError) {
       toast.error(reviewError instanceof Error ? reviewError.message : 'Не удалось проверить новость')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function onToggleNewsPin(item: AdminNewsSubmission) {
+    const nextPinned = !item.is_pinned
+    setBusyId(item.id)
+    try {
+      await setNewsPinned(item.id, nextPinned)
+      setNewsItems((current) => current
+        .map((entry) => entry.id === item.id ? { ...entry, is_pinned: nextPinned } : entry)
+        .sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned)))
+      toast.success(nextPinned ? 'Новость закреплена' : 'Новость откреплена')
+    } catch (pinError) {
+      toast.error(pinError instanceof Error ? pinError.message : 'Не удалось изменить закрепление')
     } finally {
       setBusyId(null)
     }
@@ -228,6 +286,7 @@ function AdminPage() {
     setEditNewsTitle(item.title)
     setEditNewsBody(item.body)
     setEditNewsLink(item.link ?? '')
+    setEditNewsImageFile(null)
   }
 
   async function onSaveEditNews(event: React.FormEvent<HTMLFormElement>) {
@@ -239,6 +298,9 @@ function AdminPage() {
     }
     setSavingNewsEdit(true)
     try {
+      const imageUrl = editNewsImageFile
+        ? await uploadNewsImage(editNewsImageFile, editingNews.id)
+        : editingNews.image_url
       const values = {
         author_name: editNewsAuthor.trim(),
         news_date: editNewsDate,
@@ -246,6 +308,7 @@ function AdminPage() {
         title: editNewsTitle.trim(),
         body: editNewsBody.trim(),
         link: editNewsLink.trim(),
+        image_url: imageUrl,
       }
       await editNews(editingNews.id, values)
       setNewsItems((current) => current.map((item) => item.id === editingNews.id ? { ...item, ...values, link: values.link || null } : item))
@@ -415,15 +478,32 @@ function AdminPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">Отправлено {formatDateTime(item.created_at)}</p>
                     </div>
+                    {item.image_url && (
+                      <img
+                        src={item.image_url}
+                        alt={`Изображение к новости: ${item.title}`}
+                        loading="lazy"
+                        className="mt-3 max-h-48 w-full rounded-lg border object-cover"
+                      />
+                    )}
                     <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
                     {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
                     <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
+                    {activeList === 'approved' && item.is_pinned && (
+                      <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Pin className="size-3.5" /> Закреплена в ленте</p>
+                    )}
                     <div className="mt-4 flex flex-wrap gap-2">
                       {activeList === 'pending' && (
                         <>
-                          <Button size="sm" onClick={() => void onReviewNews(item, 'approved')} disabled={busyId === item.id}><Check />Опубликовать</Button>
+                          <Button size="sm" onClick={() => onReviewNews(item, 'approved')} disabled={busyId === item.id}><Check />Опубликовать</Button>
                           <Button size="sm" variant="outline" onClick={() => void onReviewNews(item, 'rejected')} disabled={busyId === item.id}><X />Отклонить</Button>
                         </>
+                      )}
+                      {activeList === 'approved' && (
+                        <Button size="sm" variant="outline" onClick={() => void onToggleNewsPin(item)} disabled={busyId === item.id}>
+                          {item.is_pinned ? <PinOff /> : <Pin />}
+                          {item.is_pinned ? 'Открепить' : 'Закрепить'}
+                        </Button>
                       )}
                       <Button size="sm" variant="outline" onClick={() => openEditNews(item)} disabled={busyId === item.id}><Pencil />Изменить</Button>
                       <Button size="sm" variant="destructive" onClick={() => void onDeleteNews(item)} disabled={busyId === item.id}><Trash2 />Удалить</Button>
@@ -467,6 +547,47 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={publishingNews !== null} onOpenChange={(open) => { if (!open && !publishingNewsBusy) setPublishingNews(null) }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Опубликовать новость</DialogTitle>
+            <DialogDescription>Перед публикацией можно добавить изображение и решить, нужно ли закрепить новость вверху ленты.</DialogDescription>
+          </DialogHeader>
+          {publishingNews && (
+            <div className="space-y-4">
+              <div className="rounded-lg border bg-card p-3">
+                <p className="font-bold">{publishingNews.title}</p>
+                <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{publishingNews.body}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="publish-news-image">Картинка к новости (необязательно)</Label>
+                <Input
+                  id="publish-news-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(event) => setPublishNewsImageFile(event.target.files?.[0] ?? null)}
+                />
+                <p className="text-xs text-muted-foreground">JPG, PNG, WebP или GIF. Максимальный размер — 5 МБ.</p>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <Checkbox id="publish-news-pin" checked={publishNewsPinned} onCheckedChange={(checked) => setPublishNewsPinned(checked === true)} />
+                <div className="min-w-0">
+                  <Label htmlFor="publish-news-pin" className="flex cursor-pointer items-center gap-2 font-semibold"><Pin className="size-4" /> Закрепить новость</Label>
+                  <p className="mt-1 text-sm text-muted-foreground">Закреплённая новость будет отображаться выше остальных.</p>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setPublishingNews(null)} disabled={publishingNewsBusy}>Отмена</Button>
+            <Button type="button" onClick={() => void onConfirmPublishNews()} disabled={publishingNewsBusy || !publishingNews}>
+              <Check />
+              {publishingNewsBusy ? 'Публикуем…' : 'Опубликовать'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={editingNews !== null} onOpenChange={(open) => { if (!open && !savingNewsEdit) setEditingNews(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
@@ -480,6 +601,14 @@ function AdminPage() {
             <div className="space-y-2"><Label htmlFor="edit-news-title">Заголовок</Label><Input id="edit-news-title" value={editNewsTitle} onChange={(event) => setEditNewsTitle(event.target.value)} maxLength={140} required /></div>
             <div className="space-y-2"><Label htmlFor="edit-news-body">Текст</Label><Textarea id="edit-news-body" value={editNewsBody} onChange={(event) => setEditNewsBody(event.target.value)} maxLength={5000} rows={6} required /></div>
             <div className="space-y-2"><Label htmlFor="edit-news-link">Ссылка (необязательно)</Label><Input id="edit-news-link" type="url" value={editNewsLink} onChange={(event) => setEditNewsLink(event.target.value)} maxLength={500} placeholder="https://..." /></div>
+            {editingNews.image_url && !editNewsImageFile && (
+              <img src={editingNews.image_url} alt="Текущее изображение новости" className="max-h-40 w-full rounded-lg border object-cover" />
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="edit-news-image">Изображение новости</Label>
+              <Input id="edit-news-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setEditNewsImageFile(event.target.files?.[0] ?? null)} />
+              <p className="text-xs text-muted-foreground">Можно добавить или заменить изображение. JPG, PNG, WebP или GIF, до 5 МБ.</p>
+            </div>
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => setEditingNews(null)} disabled={savingNewsEdit}>Отмена</Button>
               <Button type="submit" disabled={savingNewsEdit}>{savingNewsEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>

@@ -1,5 +1,17 @@
 import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
 
+function isAllowedNewsImageUrl(value: string): boolean {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  if (!supabaseUrl) return false
+  try {
+    const parsed = new URL(value)
+    const base = new URL(supabaseUrl)
+    return parsed.origin === base.origin && parsed.pathname.startsWith('/storage/v1/object/public/news-images/')
+  } catch {
+    return false
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return json({ message: 'Method not allowed' }, 405)
@@ -24,6 +36,8 @@ Deno.serve(async (request) => {
       action?: unknown
       id?: unknown
       status?: unknown
+      is_pinned?: unknown
+      image_url?: unknown
       author_name?: unknown
       news_date?: unknown
       type?: unknown
@@ -37,26 +51,38 @@ Deno.serve(async (request) => {
       if (!status) return json({ message: 'Неизвестный список новостей' }, 400)
       const { data, error } = await admin
         .from('news_submissions')
-        .select('id, author_name, news_date, type, title, body, link, status, created_at')
+        .select('id, author_name, news_date, type, title, body, link, status, created_at, image_url, is_pinned')
         .eq('status', status)
+        .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: status === 'pending' })
         .limit(status === 'approved' ? 300 : 100)
       if (error) {
         console.error('Unable to load news queue', error.message)
         return json({ message: 'Не удалось загрузить список новостей' }, 500)
       }
-      return json({ version: 1, status, items: data ?? [] })
+      return json({ version: 2, status, items: data ?? [] })
     }
 
     if (body.action === 'review') {
       const id = typeof body.id === 'string' ? body.id : ''
       const status = body.status
+      const isPinned = body.is_pinned === true
+      const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
       if (!/^[0-9a-f-]{36}$/i.test(id) || (status !== 'approved' && status !== 'rejected')) {
         return json({ message: 'Неверные данные проверки' }, 400)
       }
+      if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
+        return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
+      }
       const { data, error } = await admin
         .from('news_submissions')
-        .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: authData.user.id })
+        .update({
+          status,
+          image_url: imageUrl || null,
+          is_pinned: status === 'approved' && isPinned,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: authData.user.id,
+        })
         .eq('id', id)
         .eq('status', 'pending')
         .select('id')
@@ -66,6 +92,26 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось сохранить решение' }, 500)
       }
       if (!data) return json({ message: 'Новость уже проверена или не найдена' }, 409)
+      return json({ ok: true })
+    }
+
+    if (body.action === 'pin') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      if (!/^[0-9a-f-]{36}$/i.test(id) || typeof body.is_pinned !== 'boolean') {
+        return json({ message: 'Неверные данные закрепления новости' }, 400)
+      }
+      const { data, error } = await admin
+        .from('news_submissions')
+        .update({ is_pinned: body.is_pinned })
+        .eq('id', id)
+        .eq('status', 'approved')
+        .select('id')
+        .maybeSingle()
+      if (error) {
+        console.error('Unable to pin news', error.message)
+        return json({ message: 'Не удалось изменить закрепление новости' }, 500)
+      }
+      if (!data) return json({ message: 'Опубликованная новость не найдена' }, 404)
       return json({ ok: true })
     }
 
@@ -93,9 +139,25 @@ Deno.serve(async (request) => {
         }
       }
 
+      const update: Record<string, unknown> = {
+        author_name: authorName,
+        news_date: newsDate,
+        type,
+        title,
+        body: content,
+        link: link || null,
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'image_url')) {
+        const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
+        if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
+          return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
+        }
+        update.image_url = imageUrl || null
+      }
+
       const { data, error } = await admin
         .from('news_submissions')
-        .update({ author_name: authorName, news_date: newsDate, type, title, body: content, link: link || null })
+        .update(update)
         .eq('id', id)
         .select('id')
         .maybeSingle()

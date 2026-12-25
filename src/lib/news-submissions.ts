@@ -3,6 +3,7 @@ import {
   createTrackingToken,
   isSupabaseConfigured,
   type SubmissionStatus,
+  uploadAdminStorageObject,
 } from '@/lib/submissions'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
@@ -35,6 +36,8 @@ export type PublicNewsSubmission = {
   body: string
   link: string | null
   created_at: string
+  image_url: string | null
+  is_pinned: boolean
 }
 
 export type AdminNewsSubmission = PublicNewsSubmission & {
@@ -61,7 +64,7 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission[]> {
   if (!isSupabaseConfigured()) return []
   const query = new URLSearchParams({
-    select: 'id,author_name,news_date,type,title,body,link,created_at',
+    select: 'id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned',
     status: 'eq.approved',
     order: 'news_date.desc,created_at.desc',
     limit: '300',
@@ -144,19 +147,47 @@ export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise
     status?: 'pending' | 'approved'
     items?: AdminNewsSubmission[]
   }>('admin-news', { action: 'list', status })
-  if (result.version !== 1 || result.status !== status || !Array.isArray(result.items)) {
+  if (result.version !== 2 || result.status !== status || !Array.isArray(result.items)) {
     throw new Error('Серверная функция новостей устарела. Обнови проект и разверни admin-news.')
   }
   return result.items
 }
 
-export async function reviewNews(id: string, status: 'approved' | 'rejected'): Promise<void> {
-  await callAdminEndpoint('admin-news', { action: 'review', id, status })
+export async function reviewNews(
+  id: string,
+  status: 'approved' | 'rejected',
+  options: { isPinned?: boolean; imageUrl?: string | null } = {},
+): Promise<void> {
+  await callAdminEndpoint('admin-news', {
+    action: 'review',
+    id,
+    status,
+    is_pinned: options.isPinned ?? false,
+    image_url: options.imageUrl ?? null,
+  })
+}
+
+export async function setNewsPinned(id: string, isPinned: boolean): Promise<void> {
+  await callAdminEndpoint('admin-news', { action: 'pin', id, is_pinned: isPinned })
+}
+
+export async function uploadNewsImage(file: File, newsId: string): Promise<string> {
+  const extensions: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  }
+  const extension = extensions[file.type]
+  if (!extension) throw new Error('Поддерживаются только JPG, PNG, WebP и GIF')
+  if (file.size > 5 * 1024 * 1024) throw new Error('Размер изображения не должен превышать 5 МБ')
+  const path = `${newsId}/${crypto.randomUUID()}.${extension}`
+  return uploadAdminStorageObject('news-images', path, file)
 }
 
 export async function editNews(
   id: string,
-  values: { author_name: string; news_date: string; type: string; title: string; body: string; link: string },
+  values: { author_name: string; news_date: string; type: string; title: string; body: string; link: string; image_url?: string | null },
 ): Promise<void> {
   await callAdminEndpoint('admin-news', { action: 'edit', id, ...values })
 }

@@ -17,6 +17,10 @@ export type NewsItem = {
   /** Name entered by a student for a moderated submission. */
   authorName?: string
   source?: 'student'
+  /** Public image uploaded by an administrator. */
+  imageUrl?: string | null
+  /** Pinned news are displayed before the regular feed. */
+  isPinned?: boolean
 }
 
 type Column = 'date' | 'type' | 'title' | 'text' | 'link'
