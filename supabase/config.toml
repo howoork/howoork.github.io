@@ -18,3 +18,6 @@ verify_jwt = false
 
 [functions.admin-news]
 verify_jwt = false
+
+[functions.site-updates]
+verify_jwt = false
