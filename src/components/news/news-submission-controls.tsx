@@ -15,8 +15,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { isSupabaseConfigured, type SubmissionStatus } from '@/lib/submissions'
-import { createTrackingToken, getTrackedNewsStatus, readTrackedNews, saveTrackedNews, submitNews, type TrackedNewsSubmission } from '@/lib/news-submissions'
+import {
+  createTrackingToken,
+  getTrackedNewsStatus,
+  readTrackedNews,
+  saveTrackedNews,
+  submitNews,
+  uploadNewsSubmissionImage,
+  type TrackedNewsSubmission,
+} from '@/lib/news-submissions'
 import { todayIso } from '@/lib/homework'
+import { NewsImagePicker } from '@/components/news/news-image-picker'
 
 const STATUS_LABELS: Record<SubmissionStatus, string> = {
   pending: 'На проверке',
@@ -45,6 +54,7 @@ export function NewsSubmissionControls() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [link, setLink] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
   const [website, setWebsite] = useState('')
   const [sending, setSending] = useState(false)
   const [tracked, setTracked] = useState<TrackedNewsSubmission[]>([])
@@ -99,9 +109,33 @@ export function NewsSubmissionControls() {
       }
     }
 
+    if (imageFile) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+      if (!allowedTypes.includes(imageFile.type)) {
+        toast.error('Выбери изображение JPG, PNG, WEBP или GIF')
+        return
+      }
+      if (imageFile.size === 0 || imageFile.size > 5 * 1024 * 1024) {
+        toast.error('Размер фотографии не должен превышать 5 МБ')
+        return
+      }
+    }
+
     setSending(true)
     const trackingToken = createTrackingToken()
     try {
+      const imageUrl = imageFile
+        ? await uploadNewsSubmissionImage(imageFile, {
+            authorName: authorName.trim(),
+            newsDate,
+            type: resolvedType,
+            title: title.trim(),
+            body: body.trim(),
+            link: link.trim(),
+            trackingToken,
+            website,
+          })
+        : undefined
       const result = await submitNews({
         authorName: authorName.trim(),
         newsDate,
@@ -111,6 +145,7 @@ export function NewsSubmissionControls() {
         link: link.trim(),
         trackingToken,
         website,
+        imageUrl,
       })
       try {
         const next = saveTrackedNews({
@@ -132,6 +167,7 @@ export function NewsSubmissionControls() {
       setTitle('')
       setBody('')
       setLink('')
+      setImageFile(null)
       setWebsite('')
       setFormOpen(false)
     } catch (error) {
@@ -188,6 +224,16 @@ export function NewsSubmissionControls() {
             <div className="space-y-2">
               <Label htmlFor="news-submission-link">Ссылка (необязательно)</Label>
               <Input id="news-submission-link" type="url" value={link} onChange={(event) => setLink(event.target.value)} maxLength={500} placeholder="https://..." />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="news-submission-image">Фотография (необязательно)</Label>
+              <NewsImagePicker
+                id="news-submission-image"
+                file={imageFile}
+                onFileChange={setImageFile}
+                disabled={sending}
+              />
+              <p className="text-xs text-muted-foreground">JPG, PNG, WEBP или GIF · до 5 МБ. Фото отправится на проверку вместе с новостью.</p>
             </div>
             <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
               <Label htmlFor="news-submission-website">Не заполняй это поле</Label>

@@ -123,6 +123,63 @@ export async function uploadNewsImage(file: File): Promise<string> {
   return `${SUPABASE_URL}/storage/v1/object/public/news-images/${encodedPath}`
 }
 
+export async function uploadNewsSubmissionImage(
+  file: File,
+  input: {
+    authorName: string
+    newsDate: string
+    type: string
+    title: string
+    body: string
+    link: string
+    trackingToken: string
+    website: string
+  },
+): Promise<string> {
+  const extensions: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  }
+  if (!extensions[file.type]) throw new Error('Выбери изображение JPG, PNG, WEBP или GIF')
+  if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+    throw new Error('Размер фотографии не должен превышать 5 МБ')
+  }
+
+  const prepareResponse = await fetch(`${SUPABASE_URL}/functions/v1/submit-news`, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({
+      ...input,
+      action: 'create-image-upload',
+      imageType: file.type,
+      imageSize: file.size,
+    }),
+  })
+  if (!prepareResponse.ok) {
+    throw await responseError(prepareResponse, 'Не удалось подготовить загрузку фотографии')
+  }
+  const upload = (await prepareResponse.json()) as {
+    signedUrl?: string
+    imageUrl?: string
+  }
+  if (!upload.signedUrl || !upload.imageUrl) {
+    throw new Error('Сервер не вернул ссылку для загрузки фотографии')
+  }
+
+  const uploadResponse = await fetch(upload.signedUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  })
+  if (!uploadResponse.ok) {
+    throw await responseError(uploadResponse, 'Не удалось загрузить фотографию')
+  }
+
+  return upload.imageUrl
+}
+
 export async function submitNews(input: {
   authorName: string
   newsDate: string
@@ -132,6 +189,7 @@ export async function submitNews(input: {
   link: string
   trackingToken: string
   website: string
+  imageUrl?: string
 }): Promise<{ id: string }> {
   if (!isSupabaseConfigured()) throw new Error('Отправка новостей пока не настроена')
   const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-news`, {
@@ -221,6 +279,14 @@ export async function editNews(
   },
 ): Promise<void> {
   await callAdminEndpoint('admin-news', { action: 'edit', id, ...values })
+}
+
+export async function removeNewsImage(id: string): Promise<boolean> {
+  const result = await callAdminEndpoint<{ storageCleanupFailed?: boolean }>('admin-news', {
+    action: 'remove-image',
+    id,
+  })
+  return result.storageCleanupFailed === true
 }
 
 export async function deleteNews(id: string): Promise<void> {

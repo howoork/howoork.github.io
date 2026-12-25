@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { NewsImagePicker } from '@/components/news/news-image-picker'
 import {
   adminSignIn,
   clearAdminSession,
@@ -24,6 +25,7 @@ import {
   deleteNews,
   editNews,
   getAdminNewsQueue,
+  removeNewsImage,
   reviewNews,
   uploadNewsImage,
   type AdminNewsSubmission,
@@ -67,6 +69,7 @@ function AdminPage() {
   const [activeContent, setActiveContent] = useState<AdminContent>('homework')
   const [items, setItems] = useState<AdminSubmission[]>([])
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
+  const [selectedNewsImages, setSelectedNewsImages] = useState<Record<string, File | null>>({})
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -241,6 +244,32 @@ function AdminPage() {
       toast.success('Фото добавлено. Теперь новость можно публиковать.')
     } catch (uploadError) {
       toast.error(uploadError instanceof Error ? uploadError.message : 'Не удалось добавить фотографию')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  function onSelectNewsImage(item: AdminNewsSubmission, file: File | null) {
+    setSelectedNewsImages((current) => ({ ...current, [item.id]: file }))
+    if (file) {
+      void onUploadNewsImage(item, file).finally(() => {
+        setSelectedNewsImages((current) => ({ ...current, [item.id]: null }))
+      })
+    }
+  }
+
+  async function onRemoveNewsImage(item: AdminNewsSubmission) {
+    setBusyId(item.id)
+    try {
+      const cleanupFailed = await removeNewsImage(item.id)
+      setNewsItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, image_url: null }
+        : entry))
+      toast.success(cleanupFailed
+        ? 'Фотография убрана из новости, но файл не удалось удалить из хранилища.'
+        : 'Фотография удалена из новости')
+    } catch (removeError) {
+      toast.error(removeError instanceof Error ? removeError.message : 'Не удалось убрать фотографию')
     } finally {
       setBusyId(null)
     }
@@ -467,32 +496,36 @@ function AdminPage() {
                       <p className="text-xs text-muted-foreground">Отправлено {formatDateTime(item.created_at)}</p>
                     </div>
                     {item.image_url && (
-                      <img
-                        src={item.image_url}
-                        alt={`Фотография к новости: ${item.title}`}
-                        loading="lazy"
-                        className="mt-3 max-h-64 w-full rounded-lg border bg-muted object-contain"
-                      />
+                      <div className="mt-3 space-y-2">
+                        <img
+                          src={item.image_url}
+                          alt={`Фотография к новости: ${item.title}`}
+                          loading="lazy"
+                          className="max-h-64 w-full rounded-lg border bg-muted object-contain"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void onRemoveNewsImage(item)}
+                          disabled={busyId === item.id}
+                        >
+                          <X />Убрать фотографию
+                        </Button>
+                      </div>
                     )}
                     <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
                     {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
                     <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
                     <div className="mt-4 space-y-3">
                       <div className="flex flex-col gap-1.5 sm:max-w-md">
-                        <Label htmlFor={`news-image-${item.id}`}>Фотография новости (необязательно)</Label>
-                        <Input
+                        <Label htmlFor={`news-image-${item.id}`}>Добавить или заменить фотографию</Label>
+                        <NewsImagePicker
                           id={`news-image-${item.id}`}
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/gif"
-                          className="bg-card text-xs"
+                          file={selectedNewsImages[item.id] ?? null}
+                          onFileChange={(file) => onSelectNewsImage(item, file)}
                           disabled={busyId === item.id}
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0]
-                            event.currentTarget.value = ''
-                            if (file) void onUploadNewsImage(item, file)
-                          }}
                         />
-                        <p className="text-xs text-muted-foreground">JPG, PNG, WEBP или GIF · до 5 МБ. После загрузки нажми «Опубликовать».</p>
+                        <p className="text-xs text-muted-foreground">JPG, PNG, WEBP или GIF · до 5 МБ.</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={() => void onTogglePinNews(item)} disabled={busyId === item.id}>

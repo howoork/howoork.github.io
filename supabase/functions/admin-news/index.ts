@@ -1,18 +1,27 @@
 import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
 
-function isNewsImageUrl(value: string): boolean {
+function newsImageObjectPath(value: string): string | null {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
-    if (!supabaseUrl) return false
+    if (!supabaseUrl) return null
     const base = new URL(supabaseUrl)
     const image = new URL(value)
-    return image.origin === base.origin &&
-      image.pathname.startsWith('/storage/v1/object/public/news-images/news/') &&
-      !image.search &&
-      !image.hash
+    const prefix = '/storage/v1/object/public/news-images/'
+    if (image.origin !== base.origin || !image.pathname.startsWith(prefix) || image.search || image.hash) {
+      return null
+    }
+    const path = decodeURIComponent(image.pathname.slice(prefix.length))
+    if (!/^(?:news\/[0-9a-f-]{36}|submissions\/[a-f0-9]{20}\/[0-9a-f-]{36})\.(?:jpg|png|webp|gif)$/i.test(path)) {
+      return null
+    }
+    return path
   } catch {
-    return false
+    return null
   }
+}
+
+function isNewsImageUrl(value: string): boolean {
+  return newsImageObjectPath(value) !== null
 }
 
 Deno.serve(async (request) => {
@@ -64,6 +73,47 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось загрузить список новостей' }, 500)
       }
       return json({ version: 2, status, items: data ?? [] })
+    }
+
+    if (body.action === 'remove-image') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ message: 'Неверный идентификатор новости' }, 400)
+
+      const { data: current, error: readError } = await admin
+        .from('news_submissions')
+        .select('image_url')
+        .eq('id', id)
+        .maybeSingle()
+      if (readError) {
+        console.error('Unable to read news image before removal', readError.message)
+        return json({ message: 'Не удалось получить фотографию новости' }, 500)
+      }
+      if (!current) return json({ message: 'Новость не найдена' }, 404)
+
+      const { data: updated, error: updateError } = await admin
+        .from('news_submissions')
+        .update({ image_url: null })
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+      if (updateError || !updated) {
+        console.error('Unable to clear news image', updateError?.message)
+        return json({ message: 'Не удалось убрать фотографию из новости' }, 500)
+      }
+
+      let storageCleanupFailed = false
+      const objectPath = typeof current.image_url === 'string'
+        ? newsImageObjectPath(current.image_url)
+        : null
+      if (objectPath) {
+        const { error: removeError } = await admin.storage.from('news-images').remove([objectPath])
+        if (removeError) {
+          storageCleanupFailed = true
+          console.error('News image was detached but could not be deleted from Storage', removeError.message)
+        }
+      }
+
+      return json({ ok: true, storageCleanupFailed })
     }
 
     if (body.action === 'review') {
