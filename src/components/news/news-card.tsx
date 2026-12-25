@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarHeart,
   ClipboardCheck,
+  Copy,
   ExternalLink,
   Megaphone,
   MessageCircle,
@@ -91,13 +92,26 @@ const commentDateFormat = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
+const COMMENT_AUTHOR_STORAGE_KEY = 'vclass-news-comment-author-v1'
+const NEW_NEWS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+
 export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: boolean }) {
   const { icon: Icon, hue } = newsStyle(item.type)
   const dateLabel = item.date ? dateFormat.format(new Date(item.date)) : item.rawDate
+  const anchorId = `news-${encodeURIComponent(item.id)}`
+  const publishedAt = item.publishedAt ? Date.parse(item.publishedAt) : Number.NaN
+  const isNew = Number.isFinite(publishedAt) && Date.now() - publishedAt >= 0 && Date.now() - publishedAt <= NEW_NEWS_WINDOW_MS
   const [snapshot, setSnapshot] = useState<NewsInteractionSnapshot | null>(null)
   const [interactionError, setInteractionError] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
-  const [commentAuthor, setCommentAuthor] = useState('')
+  const [commentAuthor, setCommentAuthor] = useState(() => {
+    if (typeof window === 'undefined') return ''
+    try {
+      return window.localStorage.getItem(COMMENT_AUTHOR_STORAGE_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [commentBody, setCommentBody] = useState('')
   const [sendingComment, setSendingComment] = useState(false)
   const [reacting, setReacting] = useState(false)
@@ -117,6 +131,37 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
       active = false
     }
   }, [item.id])
+
+  useEffect(() => {
+    try {
+      if (commentAuthor.trim()) {
+        window.localStorage.setItem(COMMENT_AUTHOR_STORAGE_KEY, commentAuthor.trim())
+      } else {
+        window.localStorage.removeItem(COMMENT_AUTHOR_STORAGE_KEY)
+      }
+    } catch {
+      // Comments remain usable when browser storage is unavailable.
+    }
+  }, [commentAuthor])
+
+  useEffect(() => {
+    if (window.location.hash !== `#${anchorId}`) return
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [anchorId])
+
+  async function onCopyLink() {
+    try {
+      const shareUrl = new URL('/news', window.location.origin)
+      shareUrl.hash = anchorId
+      await navigator.clipboard.writeText(shareUrl.toString())
+      toast.success('Ссылка на новость скопирована')
+    } catch {
+      toast.error('Не удалось скопировать ссылку')
+    }
+  }
 
   async function onReaction(reaction: NewsReaction) {
     if (reacting) return
@@ -170,7 +215,8 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
 
   return (
     <li
-      className="flex gap-4 rounded-xl border bg-card p-4 shadow-sm"
+      id={anchorId}
+      className="scroll-mt-24 flex gap-4 rounded-xl border bg-card p-4 shadow-sm"
       style={{ borderLeft: `6px solid oklch(0.65 0.16 ${hue})` }}
     >
       <div
@@ -192,6 +238,11 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold tracking-normal text-primary normal-case">
               <Pin className="size-3" aria-hidden />
               Закреплено
+            </span>
+          )}
+          {isNew && (
+            <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-bold tracking-normal text-emerald-700 normal-case dark:text-emerald-300">
+              Новое
             </span>
           )}
         </p>
@@ -228,6 +279,16 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
             Подробнее
           </a>
         )}
+
+        <button
+          type="button"
+          onClick={() => void onCopyLink()}
+          className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Скопировать ссылку на новость"
+        >
+          <Copy className="size-3.5" aria-hidden />
+          Скопировать ссылку
+        </button>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
           <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2">
