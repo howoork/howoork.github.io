@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { Info, RefreshCw } from 'lucide-react'
+import { Info, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -35,6 +35,7 @@ function NewsPage() {
   const router = useRouter()
   const [type, setType] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   async function refresh() {
     setRefreshing(true)
@@ -59,7 +60,20 @@ function NewsPage() {
     () => [...new Set(items.map((i) => capitalize(i.type)))].sort((a, b) => a.localeCompare(b, 'ru')),
     [items],
   )
-  const visible = type ? items.filter((i) => capitalize(i.type) === type) : items
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase('ru-RU')
+  const visible = items.filter((item) => {
+    const matchesType = type === null || capitalize(item.type) === type
+    const searchableText = [
+      item.title,
+      item.text,
+      item.type,
+      item.authorName ?? '',
+      item.link,
+    ]
+      .join(' ')
+      .toLocaleLowerCase('ru-RU')
+    return matchesType && (!normalizedQuery || searchableText.includes(normalizedQuery))
+  })
 
   return (
     <div className="paper min-h-screen">
@@ -99,6 +113,27 @@ function NewsPage() {
           </p>
         )}
 
+        <div className="mt-6 max-w-2xl">
+          <label htmlFor="news-search" className="sr-only">
+            Поиск по новостям
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              id="news-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Поиск по новостям..."
+              autoComplete="off"
+              className="h-11 w-full rounded-xl border border-input bg-card pr-4 pl-10 text-sm shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+          </div>
+        </div>
+
         {types.length > 1 && (
           <nav className="mt-8 flex flex-wrap gap-2" aria-label="Типы новостей">
             <TypeChip active={type === null} onClick={() => setType(null)}>
@@ -121,9 +156,13 @@ function NewsPage() {
           {visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed bg-card/70 p-10 text-center">
               <Info className="mx-auto size-10 text-primary" aria-hidden />
-              <p className="mt-3 font-display text-3xl font-bold">Новостей пока нет.</p>
+              <p className="mt-3 font-display text-3xl font-bold">
+                {items.length === 0 ? 'Новостей пока нет.' : 'Ничего не найдено.'}
+              </p>
               <p className="mt-2 text-muted-foreground">
-                Новые объявления появятся здесь, когда будут опубликованы.
+                {items.length === 0
+                  ? 'Новые объявления появятся здесь, когда будут опубликованы.'
+                  : 'Попробуйте изменить поисковый запрос или выбрать другой тип новостей.'}
               </p>
             </div>
           ) : (
