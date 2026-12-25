@@ -238,7 +238,7 @@ export async function adminSignIn(email: string, password: string): Promise<void
 }
 
 export async function callAdminEndpoint<T>(
-  functionName: 'admin-homework' | 'admin-news',
+  functionName: 'admin-homework' | 'admin-news' | 'site-updates',
   body: Record<string, unknown>,
 ): Promise<T> {
   if (!isSupabaseConfigured()) throw new Error('Подключение Supabase не настроено')
