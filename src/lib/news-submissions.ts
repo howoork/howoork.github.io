@@ -63,18 +63,37 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 
 export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission[]> {
   if (!isSupabaseConfigured()) return []
-  const query = new URLSearchParams({
-    select: 'id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned',
+
+  const baseParams = {
     status: 'eq.approved',
     order: 'news_date.desc,created_at.desc',
     limit: '300',
-  })
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/news_submissions?${query}`, {
-    headers: headers(),
-    cache: 'no-store',
-  })
-  if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
-  return (await response.json()) as PublicNewsSubmission[]
+  }
+  const load = async (select: string) => {
+    const query = new URLSearchParams({ ...baseParams, select })
+    return fetch(`${SUPABASE_URL}/rest/v1/news_submissions?${query}`, {
+      headers: headers(),
+      cache: 'no-store',
+    })
+  }
+
+  // First request includes the optional image/pin fields. If the SQL migration
+  // has not been applied yet (or column grants are still refreshing), fall back
+  // to the original schema so the public news feed keeps working.
+  let response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
+  if (!response.ok) {
+    response = await load('id,author_name,news_date,type,title,body,link,created_at')
+    if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
+    const legacy = (await response.json()) as Omit<PublicNewsSubmission, 'image_url' | 'is_pinned'>[]
+    return legacy.map((item) => ({ ...item, image_url: null, is_pinned: false }))
+  }
+
+  const items = (await response.json()) as Partial<PublicNewsSubmission>[]
+  return items.map((item) => ({
+    ...item,
+    image_url: item.image_url ?? null,
+    is_pinned: item.is_pinned === true,
+  })) as PublicNewsSubmission[]
 }
 
 export async function submitNews(input: {
@@ -141,16 +160,30 @@ export async function getTrackedNewsStatus(
   return results.filter((item): item is NewsSubmissionStatusResult => item !== null)
 }
 
-export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise<AdminNewsSubmission[]> {
+export type AdminNewsQueueResult = {
+  items: AdminNewsSubmission[]
+  featuresAvailable: boolean
+}
+
+export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise<AdminNewsQueueResult> {
   const result = await callAdminEndpoint<{
     version?: number
     status?: 'pending' | 'approved'
-    items?: AdminNewsSubmission[]
+    items?: Partial<AdminNewsSubmission>[]
+    newsFeaturesAvailable?: boolean
   }>('admin-news', { action: 'list', status })
-  if (result.version !== 2 || result.status !== status || !Array.isArray(result.items)) {
-    throw new Error('Серверная функция новостей устарела. Обнови проект и разверни admin-news.')
+  if ((result.version !== 1 && result.version !== 2) || result.status !== status || !Array.isArray(result.items)) {
+    throw new Error('Не удалось получить список новостей. Проверьте функцию admin-news в Supabase.')
   }
-  return result.items
+  return {
+    items: result.items.map((item) => ({
+      ...item,
+      image_url: item.image_url ?? null,
+      is_pinned: item.is_pinned === true,
+    })) as AdminNewsSubmission[],
+    // Version 1 is the original API and does not support image/pin fields.
+    featuresAvailable: result.version >= 2 && result.newsFeaturesAvailable !== false,
+  }
 }
 
 export async function reviewNews(

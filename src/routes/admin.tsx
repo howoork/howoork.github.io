@@ -69,6 +69,7 @@ function AdminPage() {
   const [activeContent, setActiveContent] = useState<AdminContent>('homework')
   const [items, setItems] = useState<AdminSubmission[]>([])
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
+  const [newsFeaturesAvailable, setNewsFeaturesAvailable] = useState(false)
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -98,8 +99,10 @@ function AdminPage() {
     try {
       if (content === 'news') {
         const queue = await getAdminNewsQueue(list)
-        setNewsItems(queue)
+        setNewsItems(queue.items)
+        setNewsFeaturesAvailable(queue.featuresAvailable)
       } else {
+        setNewsFeaturesAvailable(false)
         const queue = await getAdminQueue(list)
         setItems(queue)
       }
@@ -107,6 +110,7 @@ function AdminPage() {
       return true
     } catch (loadError) {
       const message = loadError instanceof Error ? loadError.message : 'Не удалось загрузить список заданий'
+      if (content === 'news') setNewsFeaturesAvailable(false)
       setError(message)
       if (message.includes('Войдите') || message.includes('Сессия истекла')) {
         clearAdminSession()
@@ -489,7 +493,7 @@ function AdminPage() {
                     <p className="mt-3 break-words whitespace-pre-wrap text-base">{item.body}</p>
                     {item.link && <a className="mt-2 inline-block break-all text-sm text-primary underline" href={item.link} target="_blank" rel="noreferrer">{item.link}</a>}
                     <p className="mt-3 break-words text-sm font-semibold text-muted-foreground">Автор: {item.author_name}</p>
-                    {activeList === 'approved' && item.is_pinned && (
+                    {newsFeaturesAvailable && activeList === 'approved' && item.is_pinned && (
                       <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Pin className="size-3.5" /> Закреплена в ленте</p>
                     )}
                     <div className="mt-4 flex flex-wrap gap-2">
@@ -499,7 +503,7 @@ function AdminPage() {
                           <Button size="sm" variant="outline" onClick={() => void onReviewNews(item, 'rejected')} disabled={busyId === item.id}><X />Отклонить</Button>
                         </>
                       )}
-                      {activeList === 'approved' && (
+                      {newsFeaturesAvailable && activeList === 'approved' && (
                         <Button size="sm" variant="outline" onClick={() => void onToggleNewsPin(item)} disabled={busyId === item.id}>
                           {item.is_pinned ? <PinOff /> : <Pin />}
                           {item.is_pinned ? 'Открепить' : 'Закрепить'}
@@ -559,23 +563,31 @@ function AdminPage() {
                 <p className="font-bold">{publishingNews.title}</p>
                 <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{publishingNews.body}</p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="publish-news-image">Картинка к новости (необязательно)</Label>
-                <Input
-                  id="publish-news-image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(event) => setPublishNewsImageFile(event.target.files?.[0] ?? null)}
-                />
-                <p className="text-xs text-muted-foreground">JPG, PNG, WebP или GIF. Максимальный размер — 5 МБ.</p>
-              </div>
-              <div className="flex items-start gap-3 rounded-lg border p-3">
-                <Checkbox id="publish-news-pin" checked={publishNewsPinned} onCheckedChange={(checked) => setPublishNewsPinned(checked === true)} />
-                <div className="min-w-0">
-                  <Label htmlFor="publish-news-pin" className="flex cursor-pointer items-center gap-2 font-semibold"><Pin className="size-4" /> Закрепить новость</Label>
-                  <p className="mt-1 text-sm text-muted-foreground">Закреплённая новость будет отображаться выше остальных.</p>
-                </div>
-              </div>
+              {newsFeaturesAvailable ? (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="publish-news-image">Картинка к новости (необязательно)</Label>
+                    <Input
+                      id="publish-news-image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={(event) => setPublishNewsImageFile(event.target.files?.[0] ?? null)}
+                    />
+                    <p className="text-xs text-muted-foreground">JPG, PNG, WebP или GIF. Максимальный размер — 5 МБ.</p>
+                  </div>
+                  <div className="flex items-start gap-3 rounded-lg border p-3">
+                    <Checkbox id="publish-news-pin" checked={publishNewsPinned} onCheckedChange={(checked) => setPublishNewsPinned(checked === true)} />
+                    <div className="min-w-0">
+                      <Label htmlFor="publish-news-pin" className="flex cursor-pointer items-center gap-2 font-semibold"><Pin className="size-4" /> Закрепить новость</Label>
+                      <p className="mt-1 text-sm text-muted-foreground">Закреплённая новость будет отображаться выше остальных.</p>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+                  Публикация работает. Чтобы включить изображения и закрепление, сначала примените миграцию новостей и обновите функцию admin-news в Supabase.
+                </p>
+              )}
             </div>
           )}
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
@@ -604,11 +616,15 @@ function AdminPage() {
             {editingNews.image_url && !editNewsImageFile && (
               <img src={editingNews.image_url} alt="Текущее изображение новости" className="max-h-40 w-full rounded-lg border object-cover" />
             )}
-            <div className="space-y-2">
-              <Label htmlFor="edit-news-image">Изображение новости</Label>
-              <Input id="edit-news-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setEditNewsImageFile(event.target.files?.[0] ?? null)} />
-              <p className="text-xs text-muted-foreground">Можно добавить или заменить изображение. JPG, PNG, WebP или GIF, до 5 МБ.</p>
-            </div>
+            {newsFeaturesAvailable ? (
+              <div className="space-y-2">
+                <Label htmlFor="edit-news-image">Изображение новости</Label>
+                <Input id="edit-news-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setEditNewsImageFile(event.target.files?.[0] ?? null)} />
+                <p className="text-xs text-muted-foreground">Можно добавить или заменить изображение. JPG, PNG, WebP или GIF, до 5 МБ.</p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">Загрузка изображений станет доступна после настройки хранилища и миграции Supabase.</p>
+            )}
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => setEditingNews(null)} disabled={savingNewsEdit}>Отмена</Button>
               <Button type="submit" disabled={savingNewsEdit}>{savingNewsEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>

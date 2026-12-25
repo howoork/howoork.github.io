@@ -49,18 +49,44 @@ Deno.serve(async (request) => {
     if (body.action === 'list') {
       const status = body.status === 'approved' ? 'approved' : body.status === 'pending' ? 'pending' : null
       if (!status) return json({ message: 'Неизвестный список новостей' }, 400)
-      const { data, error } = await admin
+      const queryLimit = status === 'approved' ? 300 : 100
+      const withExtras = await admin
         .from('news_submissions')
         .select('id, author_name, news_date, type, title, body, link, status, created_at, image_url, is_pinned')
         .eq('status', status)
         .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: status === 'pending' })
-        .limit(status === 'approved' ? 300 : 100)
-      if (error) {
-        console.error('Unable to load news queue', error.message)
+        .limit(queryLimit)
+
+      if (!withExtras.error) {
+        return json({
+          version: 2,
+          status,
+          newsFeaturesAvailable: true,
+          items: withExtras.data ?? [],
+        })
+      }
+
+      // Keep moderation usable if the database migration for image_url/is_pinned
+      // has not been applied yet. Old news fields are still sufficient to render
+      // and moderate submissions.
+      console.warn('News image/pin columns unavailable; using legacy queue:', withExtras.error.message)
+      const legacy = await admin
+        .from('news_submissions')
+        .select('id, author_name, news_date, type, title, body, link, status, created_at')
+        .eq('status', status)
+        .order('created_at', { ascending: status === 'pending' })
+        .limit(queryLimit)
+      if (legacy.error) {
+        console.error('Unable to load news queue', legacy.error.message)
         return json({ message: 'Не удалось загрузить список новостей' }, 500)
       }
-      return json({ version: 2, status, items: data ?? [] })
+      return json({
+        version: 2,
+        status,
+        newsFeaturesAvailable: false,
+        items: (legacy.data ?? []).map((item) => ({ ...item, image_url: null, is_pinned: false })),
+      })
     }
 
     if (body.action === 'review') {
@@ -74,22 +100,42 @@ Deno.serve(async (request) => {
       if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
         return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
       }
-      const { data, error } = await admin
+      const reviewValues = {
+        status,
+        image_url: imageUrl || null,
+        is_pinned: status === 'approved' && isPinned,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: authData.user.id,
+      }
+      let reviewed = await admin
         .from('news_submissions')
-        .update({
-          status,
-          image_url: imageUrl || null,
-          is_pinned: status === 'approved' && isPinned,
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: authData.user.id,
-        })
+        .update(reviewValues)
         .eq('id', id)
         .eq('status', 'pending')
         .select('id')
         .maybeSingle()
+
+      if (reviewed.error && !imageUrl && !isPinned) {
+        // Legacy-schema fallback: approval/rejection must continue to work even
+        // before optional image/pin columns have been added.
+        reviewed = await admin
+          .from('news_submissions')
+          .update({
+            status,
+            reviewed_at: reviewValues.reviewed_at,
+            reviewed_by: reviewValues.reviewed_by,
+          })
+          .eq('id', id)
+          .eq('status', 'pending')
+          .select('id')
+          .maybeSingle()
+      }
+      const { data, error } = reviewed
       if (error) {
         console.error('Unable to review news', error.message)
-        return json({ message: 'Не удалось сохранить решение' }, 500)
+        return json({ message: imageUrl || isPinned
+          ? 'Сначала примени миграцию изображений и закрепления новостей в Supabase.'
+          : 'Не удалось сохранить решение' }, 500)
       }
       if (!data) return json({ message: 'Новость уже проверена или не найдена' }, 409)
       return json({ ok: true })
@@ -109,7 +155,7 @@ Deno.serve(async (request) => {
         .maybeSingle()
       if (error) {
         console.error('Unable to pin news', error.message)
-        return json({ message: 'Не удалось изменить закрепление новости' }, 500)
+        return json({ message: 'Не удалось изменить закрепление. Проверь, что миграция новостей применена в Supabase.' }, 500)
       }
       if (!data) return json({ message: 'Опубликованная новость не найдена' }, 404)
       return json({ ok: true })
@@ -147,23 +193,45 @@ Deno.serve(async (request) => {
         body: content,
         link: link || null,
       }
+      let imageUrl = ''
       if (Object.prototype.hasOwnProperty.call(body, 'image_url')) {
-        const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
+        imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : ''
         if (imageUrl && !isAllowedNewsImageUrl(imageUrl)) {
           return json({ message: 'Изображение должно быть загружено в хранилище новостей сайта' }, 400)
         }
         update.image_url = imageUrl || null
       }
 
-      const { data, error } = await admin
+      let edited = await admin
         .from('news_submissions')
         .update(update)
         .eq('id', id)
         .select('id')
         .maybeSingle()
+
+      if (edited.error && !imageUrl && Object.prototype.hasOwnProperty.call(update, 'image_url')) {
+        // Legacy-schema fallback for text-only edits.
+        const legacyUpdate = {
+          author_name: update.author_name,
+          news_date: update.news_date,
+          type: update.type,
+          title: update.title,
+          body: update.body,
+          link: update.link,
+        }
+        edited = await admin
+          .from('news_submissions')
+          .update(legacyUpdate)
+          .eq('id', id)
+          .select('id')
+          .maybeSingle()
+      }
+      const { data, error } = edited
       if (error) {
         console.error('Unable to edit news', error.message)
-        return json({ message: 'Не удалось сохранить изменения' }, 500)
+        return json({ message: imageUrl
+          ? 'Сначала примени миграцию изображений новостей в Supabase.'
+          : 'Не удалось сохранить изменения' }, 500)
       }
       if (!data) return json({ message: 'Новость не найдена' }, 404)
       return json({ ok: true })
