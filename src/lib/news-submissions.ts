@@ -60,17 +60,28 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 
 export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission[]> {
   if (!isSupabaseConfigured()) return []
-  const query = new URLSearchParams({
-    select: 'id,author_name,news_date,type,title,body,link,created_at',
+
+  const baseParams = {
     status: 'eq.approved',
     order: 'news_date.desc,created_at.desc',
     limit: '300',
-  })
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/news_submissions?${query}`, {
-    headers: headers(),
-    cache: 'no-store',
-  })
-  if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
+  }
+  const load = async (select: string) => {
+    const query = new URLSearchParams({ ...baseParams, select })
+    return fetch(`${SUPABASE_URL}/rest/v1/news_submissions?${query}`, {
+      headers: headers(),
+      cache: 'no-store',
+    })
+  }
+
+  // The newer database may have optional image/pin fields; fall back to the
+  // original columns so the public news feed also works with the legacy schema.
+  let response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
+  if (!response.ok) {
+    response = await load('id,author_name,news_date,type,title,body,link,created_at')
+    if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
+  }
+
   return (await response.json()) as PublicNewsSubmission[]
 }
 
@@ -143,9 +154,13 @@ export async function getAdminNewsQueue(status: 'pending' | 'approved'): Promise
     version?: number
     status?: 'pending' | 'approved'
     items?: AdminNewsSubmission[]
+    newsFeaturesAvailable?: boolean
   }>('admin-news', { action: 'list', status })
-  if (result.version !== 1 || result.status !== status || !Array.isArray(result.items)) {
-    throw new Error('Серверная функция новостей устарела. Обнови проект и разверни admin-news.')
+
+  // Accept both the original API and the newer API deployed with image/pin
+  // support. The moderation screen below only needs the original fields.
+  if ((result.version !== 1 && result.version !== 2) || result.status !== status || !Array.isArray(result.items)) {
+    throw new Error('Функция admin-news вернула неожиданный ответ. Проверь её развёртывание в Supabase.')
   }
   return result.items
 }
