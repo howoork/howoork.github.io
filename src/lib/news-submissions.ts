@@ -69,8 +69,8 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
     order: 'is_pinned.desc,news_date.desc,created_at.desc',
     limit: '300',
   }
-  const load = async (select: string) => {
-    const query = new URLSearchParams({ ...baseParams, select })
+  const load = async (select: string, order = baseParams.order) => {
+    const query = new URLSearchParams({ ...baseParams, order, select })
     return fetch(`${SUPABASE_URL}/rest/v1/news_submissions?${query}`, {
       headers: headers(),
       cache: 'no-store',
@@ -81,7 +81,10 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
   // original columns so the public news feed also works with the legacy schema.
   let response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
   if (!response.ok) {
-    response = await load('id,author_name,news_date,type,title,body,link,created_at')
+    response = await load(
+      'id,author_name,news_date,type,title,body,link,created_at',
+      'news_date.desc,created_at.desc',
+    )
     if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
   }
 
