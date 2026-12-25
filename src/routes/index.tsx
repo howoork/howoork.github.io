@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CalendarDays, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarDays, History, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,15 +11,17 @@ import { getHomework } from '@/lib/homework.functions'
 import { getNews } from '@/lib/news.functions'
 import { daysBetween, doneKey, todayIso } from '@/lib/homework'
 import { getDailyQuote } from '@/lib/daily-quotes'
+import { getSiteUpdates, type SiteUpdate } from '@/lib/site-updates'
 
 export const Route = createFileRoute('/')({
   // One sheet being unavailable should not break the whole home page.
   loader: async () => {
-    const [homework, news] = await Promise.all([
+    const [homework, news, siteUpdates] = await Promise.all([
       getHomework().catch(() => null),
       getNews().catch(() => null),
+      getSiteUpdates().catch(() => [] as SiteUpdate[]),
     ])
-    return { homework, news }
+    return { homework, news, siteUpdates }
   },
   staleTime: 0,
   pendingComponent: HomeSkeleton,
@@ -41,7 +43,7 @@ function whenLabel(date: string, today: string): string {
 }
 
 function Home() {
-  const { homework, news } = Route.useLoaderData()
+  const { homework, news, siteUpdates } = Route.useLoaderData()
   const { done, toggle } = useDone()
   const today = todayIso()
 
@@ -172,6 +174,47 @@ function Home() {
                 <NewsCard key={item.id} item={item} compact />
               ))}
             </ul>
+          )}
+        </section>
+
+        <section className="mt-14" aria-labelledby="home-site-updates-heading">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <History className="size-6 text-primary" aria-hidden />
+              <h2 id="home-site-updates-heading" className="font-display text-4xl font-bold">
+                История обновлений сайта
+              </h2>
+            </div>
+            <Button asChild variant="ghost">
+              <Link to="/news">
+                Все обновления
+                <ArrowRight />
+              </Link>
+            </Button>
+          </div>
+          {siteUpdates.length === 0 ? (
+            <div className="rounded-xl border border-dashed bg-card/70 p-5 text-sm text-muted-foreground">
+              Пока нет опубликованных обновлений.
+            </div>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {siteUpdates.slice(0, 3).map((update) => (
+                <li key={update.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="break-words font-bold text-primary">{update.title}</h3>
+                    <time
+                      className="shrink-0 text-xs text-muted-foreground"
+                      dateTime={update.created_at}
+                    >
+                      {longDate.format(new Date(update.created_at))}
+                    </time>
+                  </div>
+                  <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                    {update.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
           )}
         </section>
       </div>
