@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Newspaper, Pencil, Pin, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -30,6 +30,12 @@ import {
   uploadNewsImage,
   type AdminNewsSubmission,
 } from '@/lib/news-submissions'
+import {
+  createSiteUpdate,
+  deleteSiteUpdate,
+  getSiteUpdates,
+  type SiteUpdate,
+} from '@/lib/site-updates'
 
 export const Route = createFileRoute('/admin')({
   head: () => ({
@@ -59,7 +65,7 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
-type AdminContent = 'homework' | 'news'
+type AdminContent = 'homework' | 'news' | 'updates'
 
 function AdminPage() {
   const [email, setEmail] = useState('')
@@ -69,6 +75,10 @@ function AdminPage() {
   const [activeContent, setActiveContent] = useState<AdminContent>('homework')
   const [items, setItems] = useState<AdminSubmission[]>([])
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
+  const [siteUpdates, setSiteUpdates] = useState<SiteUpdate[]>([])
+  const [updateTitle, setUpdateTitle] = useState('')
+  const [updateDescription, setUpdateDescription] = useState('')
+  const [savingUpdate, setSavingUpdate] = useState(false)
   const [selectedNewsImages, setSelectedNewsImages] = useState<Record<string, File | null>>({})
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -95,6 +105,9 @@ function AdminPage() {
       if (content === 'news') {
         const queue = await getAdminNewsQueue(list)
         setNewsItems(queue)
+      } else if (content === 'updates') {
+        const updates = await getSiteUpdates()
+        setSiteUpdates(updates)
       } else {
         const queue = await getAdminQueue(list)
         setItems(queue)
@@ -143,7 +156,7 @@ function AdminPage() {
   }
 
   async function onChangeContent(value: string) {
-    if (value !== 'homework' && value !== 'news') return
+    if (value !== 'homework' && value !== 'news' && value !== 'updates') return
     setActiveContent(value)
     await loadQueue(activeList, value)
   }
@@ -352,20 +365,63 @@ function AdminPage() {
     }
   }
 
+  async function onCreateSiteUpdate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const title = updateTitle.trim()
+    const description = updateDescription.trim()
+    if (!title || !description) {
+      toast.error('Заполни название и описание обновления')
+      return
+    }
+    setSavingUpdate(true)
+    try {
+      const created = await createSiteUpdate(title, description)
+      setSiteUpdates((current) => [created, ...current])
+      setUpdateTitle('')
+      setUpdateDescription('')
+      toast.success('Обновление опубликовано')
+    } catch (saveError) {
+      toast.error(saveError instanceof Error ? saveError.message : 'Не удалось опубликовать обновление')
+    } finally {
+      setSavingUpdate(false)
+    }
+  }
+
+  async function onDeleteSiteUpdate(item: SiteUpdate) {
+    if (!window.confirm(`Удалить запись «${item.title}»? Это действие нельзя отменить.`)) return
+    setBusyId(item.id)
+    try {
+      await deleteSiteUpdate(item.id)
+      setSiteUpdates((current) => current.filter((entry) => entry.id !== item.id))
+      toast.success('Запись удалена')
+    } catch (deleteError) {
+      toast.error(deleteError instanceof Error ? deleteError.message : 'Не удалось удалить запись')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   function onLogout() {
     clearAdminSession()
     setSignedIn(false)
     setItems([])
     setNewsItems([])
+    setSiteUpdates([])
+    setUpdateTitle('')
+    setUpdateDescription('')
     setActiveList('pending')
     setActiveContent('homework')
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeContent === 'news'
-    ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
-    : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
-  const currentCount = activeContent === 'news' ? newsItems.length : items.length
+  const pageTitle = activeContent === 'updates'
+    ? 'История обновлений сайта'
+    : activeContent === 'news'
+      ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
+      : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
+  const currentCount = activeContent === 'updates'
+    ? siteUpdates.length
+    : activeContent === 'news' ? newsItems.length : items.length
 
   return (
     <div className="paper flex min-h-screen flex-col">
@@ -422,12 +478,94 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto">
+              <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
                 <TabsTrigger value="homework" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm">Домашнее задание</TabsTrigger>
                 <TabsTrigger value="news" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm"><Newspaper className="size-4" />Новости</TabsTrigger>
+                <TabsTrigger value="updates" className="min-w-0 whitespace-normal px-2 py-2 text-xs sm:px-4 sm:text-sm"><History className="size-4" />Обновления</TabsTrigger>
               </TabsList>
             </Tabs>
 
+            {activeContent === 'updates' ? (
+              <section className="mt-5 space-y-5">
+                <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center gap-2">
+                    <History className="size-5 text-primary" />
+                    <h2 className="text-xl font-bold">Добавить обновление</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Запись сразу появится в истории обновлений на странице «Информация».
+                  </p>
+                  <form onSubmit={(event) => void onCreateSiteUpdate(event)} className="mt-4 space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="site-update-title">Название обновления</Label>
+                      <Input
+                        id="site-update-title"
+                        value={updateTitle}
+                        onChange={(event) => setUpdateTitle(event.target.value)}
+                        maxLength={120}
+                        placeholder="Например: Обновление сайта 2.4"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="site-update-description">Что изменилось</Label>
+                      <Textarea
+                        id="site-update-description"
+                        value={updateDescription}
+                        onChange={(event) => setUpdateDescription(event.target.value)}
+                        maxLength={1200}
+                        rows={4}
+                        placeholder="Опиши новые функции и исправления..."
+                        required
+                      />
+                      <p className="text-right text-xs text-muted-foreground">{updateDescription.length}/1200</p>
+                    </div>
+                    <Button type="submit" disabled={savingUpdate || !updateTitle.trim() || !updateDescription.trim()}>
+                      <Plus />
+                      {savingUpdate ? 'Публикуем…' : 'Опубликовать обновление'}
+                    </Button>
+                  </form>
+                </div>
+
+                <div>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-bold">Опубликованные записи</h3>
+                    <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                      {siteUpdates.length}
+                    </span>
+                  </div>
+                  {siteUpdates.length === 0 ? (
+                    <div className="rounded-xl border border-dashed bg-card/70 p-6 text-center text-sm text-muted-foreground">
+                      История пока пустая. Добавь первое обновление.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {siteUpdates.map((item) => (
+                        <article key={item.id} className="rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h4 className="break-words font-bold text-primary">{item.title}</h4>
+                              <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.created_at)}</p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => void onDeleteSiteUpdate(item)}
+                              disabled={busyId === item.id}
+                            >
+                              <Trash2 />Удалить
+                            </Button>
+                          </div>
+                          <p className="mt-3 break-words whitespace-pre-wrap text-sm">{item.description}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+            ) : (
+              <>
             <div className="mt-3" />
             <Tabs value={activeList} onValueChange={(value) => void onChangeList(value)}>
               <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto">
@@ -544,6 +682,8 @@ function AdminPage() {
                   </article>
                 ))}
               </div>
+            )}
+              </>
             )}
           </main>
         )}
