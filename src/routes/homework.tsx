@@ -236,7 +236,7 @@ function Home() {
                 setSearchQuery(value)
                 if (value.trim()) setView('upcoming')
               }}
-              placeholder="Найти задание, например: выучить наизусть"
+              placeholder="Найти задание"
               autoComplete="off"
               className="h-11 rounded-xl bg-card pl-10 pr-10 shadow-sm"
             />
@@ -511,7 +511,7 @@ function EmptyState({
       : favoritesOnly
         ? 'В избранном пока нет заданий.'
         : hideDone
-          ? 'Выполненных заданий не осталось — или пока нечего показывать.'
+          ? 'Невыполненных заданий нет. Похоже, вы уже всё сделали!'
           : view === 'past'
             ? 'Прошедших заданий пока нет.'
             : view === 'upcoming'
