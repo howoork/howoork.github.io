@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import {
   AlertTriangle,
   CalendarHeart,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   Copy,
   ExternalLink,
@@ -101,6 +103,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
   const anchorId = `news-${encodeURIComponent(item.id)}`
   const publishedAt = item.publishedAt ? Date.parse(item.publishedAt) : Number.NaN
   const isNew = Number.isFinite(publishedAt) && Date.now() - publishedAt >= 0 && Date.now() - publishedAt <= NEW_NEWS_WINDOW_MS
+  const shouldCollapseText = item.text.length > (compact ? 140 : 280)
   const [snapshot, setSnapshot] = useState<NewsInteractionSnapshot | null>(null)
   const [interactionError, setInteractionError] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
@@ -116,6 +119,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
   const [sendingComment, setSendingComment] = useState(false)
   const [reacting, setReacting] = useState(false)
   const [reactionsExpanded, setReactionsExpanded] = useState(false)
+  const [textExpanded, setTextExpanded] = useState(false)
   const isAdmin = hasAdminSession()
 
   useEffect(() => {
@@ -256,14 +260,31 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
           />
         )}
         {item.text && (
-          <p
-            className={cn(
-              'mt-1 leading-relaxed break-words whitespace-pre-line text-foreground/85',
-              compact && 'line-clamp-3',
+          <>
+            <p
+              className={cn(
+                'mt-1 leading-relaxed break-words whitespace-pre-line text-foreground/85',
+                !textExpanded && shouldCollapseText && (compact ? 'line-clamp-3' : 'line-clamp-5'),
+              )}
+            >
+              <Linkified text={item.text} />
+            </p>
+            {shouldCollapseText && (
+              <button
+                type="button"
+                aria-expanded={textExpanded}
+                onClick={() => setTextExpanded((expanded) => !expanded)}
+                className="mt-1 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary transition-colors hover:underline hover:underline-offset-4"
+              >
+                {textExpanded ? 'Свернуть' : 'Читать полностью'}
+                {textExpanded ? (
+                  <ChevronUp className="size-4" aria-hidden />
+                ) : (
+                  <ChevronDown className="size-4" aria-hidden />
+                )}
+              </button>
             )}
-          >
-            <Linkified text={item.text} />
-          </p>
+          </>
         )}
         {item.authorName && (
           <p className="mt-2 text-xs font-semibold text-muted-foreground">Предложил(а): {item.authorName}</p>
@@ -375,11 +396,19 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
                       className="rounded-xl border border-border/70 bg-background p-3 shadow-sm"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="break-words text-sm font-bold">{comment.author_name}</p>
-                          <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
-                            {commentDateFormat.format(new Date(comment.created_at))}
-                          </time>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-extrabold text-primary"
+                            aria-hidden
+                          >
+                            {comment.author_name.trim().charAt(0).toLocaleUpperCase('ru-RU') || '?'}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-bold">{comment.author_name}</p>
+                            <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
+                              {commentDateFormat.format(new Date(comment.created_at))}
+                            </time>
+                          </div>
                         </div>
                         {isAdmin && (
                           <button
