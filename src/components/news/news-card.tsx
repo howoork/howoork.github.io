@@ -327,7 +327,18 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
           <button
             type="button"
             aria-expanded={commentsOpen}
-            onClick={() => setCommentsOpen((open) => !open)}
+            onClick={() => {
+              const opening = !commentsOpen
+              if (opening) {
+                try {
+                  const savedName = window.localStorage.getItem(COMMENT_AUTHOR_STORAGE_KEY)
+                  if (savedName !== null) setCommentAuthor(savedName)
+                } catch {
+                  // The comment form remains usable when browser storage is unavailable.
+                }
+              }
+              setCommentsOpen(opening)
+            }}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-muted/50 px-3 text-sm font-semibold hover:bg-muted"
           >
             <MessageCircle className="size-4" />
