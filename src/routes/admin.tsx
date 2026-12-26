@@ -513,21 +513,21 @@ function AdminPage() {
   return (
     <div className="paper flex min-h-screen flex-col">
       <div className="admin-page-content mx-auto flex w-full max-w-content flex-1 flex-col">
-        <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
           <div className="min-w-0">
-            <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase sm:text-sm">Дневник класса</p>
-            <h1 className="font-display text-4xl font-bold leading-tight text-primary sm:text-5xl">Панель администратора</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Проверка и управление заданиями и новостями.</p>
+            <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Управление сайтом</p>
+            <h1 className="font-display text-2xl font-bold leading-tight text-primary sm:text-3xl">Панель администратора</h1>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Домашние задания, новости и аккаунты</p>
           </div>
           {signedIn && (
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-              <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => void loadQueue()} disabled={loading}>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5 px-2.5" aria-label="Обновить список" title="Обновить список" onClick={() => void loadQueue()} disabled={loading}>
                 <RefreshCw className={loading ? 'animate-spin' : ''} />
-                Обновить
+                <span className="hidden sm:inline">Обновить</span>
               </Button>
-              <Button variant="ghost" className="flex-1 sm:flex-none" onClick={onLogout}>
+              <Button size="sm" variant="ghost" className="gap-1.5 px-2.5" aria-label="Выйти из панели" title="Выйти из панели" onClick={onLogout}>
                 <LogOut />
-                Выйти
+                <span className="hidden sm:inline">Выйти</span>
               </Button>
             </div>
           )}
