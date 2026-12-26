@@ -17,6 +17,7 @@ export type NewsComment = {
   display_name?: string | null
   avatar_url?: string | null
   is_verified?: boolean
+  xp?: number
 }
 
 export type NewsInteractionSnapshot = {
