@@ -21,18 +21,54 @@ async function parseError(response: Response, fallback: string) {
   }
 }
 
-export type AchievementStats = { completed: number; xp: number; level: number; title: string; nextAt: number; badge: string }
+export type AchievementStats = {
+  completed: number
+  xp: number
+  level: number
+  title: string
+  nextAt: number
+  progress: number
+  badge: string
+}
 
-export function achievementStats(completed: number): AchievementStats {
-  const tiers = [
-    { at: 30, level: 4, title: 'Легенда класса', badge: '💎' },
-    { at: 15, level: 3, title: 'Знаток', badge: '🏆' },
-    { at: 5, level: 2, title: 'Старательный', badge: '🥈' },
-    { at: 1, level: 1, title: 'Новичок', badge: '🥉' },
-  ]
-  const current = tiers.find((tier) => completed >= tier.at) ?? { at: 0, level: 0, title: 'Начинающий', badge: '🌱' }
-  const nextAt = [1, 5, 15, 30, 50].find((threshold) => completed < threshold) ?? 50
-  return { completed, xp: completed * 10, level: current.level, title: current.title, nextAt, badge: current.badge }
+const ACHIEVEMENT_TIERS = [
+  { at: 300, level: 5, title: 'Чемпион', badge: '👑' },
+  { at: 150, level: 4, title: 'Легенда класса', badge: '💎' },
+  { at: 75, level: 3, title: 'Знаток', badge: '🏆' },
+  { at: 25, level: 2, title: 'Старательный', badge: '🥈' },
+  { at: 5, level: 1, title: 'Новичок', badge: '🥉' },
+] as const
+
+export function achievementStats(completed: number, xp = completed * 5): AchievementStats {
+  const safeCompleted = Math.max(0, Math.trunc(completed))
+  const safeXp = Math.max(0, Math.trunc(xp))
+  const current = ACHIEVEMENT_TIERS.find((tier) => safeXp >= tier.at) ?? {
+    at: 0,
+    level: 0,
+    title: 'Начинающий',
+    badge: '🌱',
+  }
+  const next = [...ACHIEVEMENT_TIERS].reverse().find((tier) => safeXp < tier.at)
+  const nextAt = next?.at ?? current.at
+  const progress = next
+    ? Math.min(100, Math.max(0, ((safeXp - current.at) / (next.at - current.at)) * 100))
+    : 100
+
+  return {
+    completed: safeCompleted,
+    xp: safeXp,
+    level: current.level,
+    title: current.title,
+    nextAt,
+    progress,
+    badge: current.badge,
+  }
+}
+
+export function notifyXpUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('site-xp-changed'))
+  }
 }
 
 export async function recordHomeworkCompletion(homeworkKey: string, completed: boolean): Promise<void> {
@@ -46,18 +82,20 @@ export async function recordHomeworkCompletion(homeworkKey: string, completed: b
     ...(completed ? { body: JSON.stringify({ user_id: account.id, homework_key: homeworkKey }) } : {}),
   })
   if (!response.ok) throw await parseError(response, 'Не удалось сохранить очки опыта')
+  notifyXpUpdated()
 }
 
 export async function getAchievementStats(userId: string): Promise<AchievementStats> {
   if (!isSupabaseConfigured()) return achievementStats(0)
-  const query = new URLSearchParams({ select: 'completed', user_id: `eq.${userId}` })
+  const query = new URLSearchParams({ select: 'completed,xp', user_id: `eq.${userId}` })
   const response = await fetch(`${SUPABASE_URL}/rest/v1/homework_completion_totals?${query}`, {
     headers: headers(),
     cache: 'no-store',
   })
   if (!response.ok) throw await parseError(response, 'Не удалось загрузить достижения')
-  const rows = await response.json() as Array<{ completed: number }>
-  return achievementStats(rows[0]?.completed ?? 0)
+  const rows = await response.json() as Array<{ completed: number; xp: number }>
+  const completed = rows[0]?.completed ?? 0
+  return achievementStats(completed, rows[0]?.xp ?? completed * 5)
 }
 
 export async function submitHomeworkErrorReport(input: {
