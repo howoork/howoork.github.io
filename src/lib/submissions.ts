@@ -38,6 +38,13 @@ export type AdminSession = {
   refresh_token: string
   expires_at: number
   token_type: string
+  user_id?: string
+  username?: string
+  display_name?: string
+  avatar_url?: string | null
+  is_admin?: boolean
+  is_verified?: boolean
+  is_owner?: boolean
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -171,8 +178,56 @@ function saveAdminSession(session: AdminSession): void {
   localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session))
 }
 
-export function hasAdminSession(): boolean {
+export function saveAccountSession(input: {
+  session: { access_token: string; refresh_token: string; expires_in: number; token_type: string }
+  profile: { id: string; username: string; display_name: string; avatar_url: string | null; is_verified: boolean; is_owner: boolean }
+  isAdmin: boolean
+}): void {
+  saveAdminSession({
+    access_token: input.session.access_token,
+    refresh_token: input.session.refresh_token,
+    expires_at: Date.now() + input.session.expires_in * 1000,
+    token_type: input.session.token_type,
+    user_id: input.profile.id,
+    username: input.profile.username,
+    display_name: input.profile.display_name,
+    avatar_url: input.profile.avatar_url,
+    is_admin: input.isAdmin,
+    is_verified: input.profile.is_verified,
+    is_owner: input.profile.is_owner,
+  })
+}
+
+export function hasAccountSession(): boolean {
   return readAdminSession() !== null
+}
+
+export function getCachedAccount(): {
+  id: string
+  username: string
+  display_name: string
+  avatar_url: string | null
+  is_verified: boolean
+  is_owner: boolean
+  is_admin: boolean
+} | null {
+  const session = readAdminSession()
+  if (!session?.user_id || !session.username || !session.display_name) return null
+  return {
+    id: session.user_id,
+    username: session.username,
+    display_name: session.display_name,
+    avatar_url: session.avatar_url ?? null,
+    is_verified: session.is_verified === true,
+    is_owner: session.is_owner === true,
+    is_admin: session.is_admin === true,
+  }
+}
+
+export function hasAdminSession(): boolean {
+  const session = readAdminSession()
+  // Older saved sessions belonged exclusively to the old administrator login.
+  return session !== null && session.is_admin !== false
 }
 
 export function clearAdminSession(): void {
@@ -199,7 +254,8 @@ async function getValidAdminSession(): Promise<AdminSession> {
     expires_in: number
     token_type: string
   }
-  const refreshed = {
+  const refreshed: AdminSession = {
+    ...current,
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: Date.now() + data.expires_in * 1000,
