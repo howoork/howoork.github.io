@@ -1,4 +1,4 @@
-import { getAdminAccessToken, isSupabaseConfigured } from '@/lib/submissions'
+import { getAdminAccessToken, hasAccountSession, isSupabaseConfigured } from '@/lib/submissions'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
@@ -12,6 +12,11 @@ export type NewsComment = {
   author_name: string
   body: string
   created_at: string
+  user_id?: string | null
+  username?: string | null
+  display_name?: string | null
+  avatar_url?: string | null
+  is_verified?: boolean
 }
 
 export type NewsInteractionSnapshot = {
@@ -44,7 +49,9 @@ async function request(
   adminOnly = false,
 ): Promise<NewsInteractionSnapshot> {
   if (!isSupabaseConfigured()) throw new Error('Обсуждения временно недоступны')
-  const accessToken = adminOnly ? await getAdminAccessToken() : SUPABASE_ANON_KEY
+  const accessToken = adminOnly || hasAccountSession()
+    ? await getAdminAccessToken()
+    : SUPABASE_ANON_KEY
   const response = await fetch(`${SUPABASE_URL}/functions/v1/news-interactions`, {
     method: 'POST',
     headers: {
