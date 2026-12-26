@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { NewsImagePicker } from '@/components/news/news-image-picker'
 import {
   clearAdminSession,
+  createHomework,
   deleteSubmission,
   editSubmission,
   getAdminQueue,
@@ -100,6 +101,11 @@ function AdminPage() {
   const [editDate, setEditDate] = useState('')
   const [editTask, setEditTask] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
+  const [addingHomework, setAddingHomework] = useState(false)
+  const [newHomeworkSubject, setNewHomeworkSubject] = useState('')
+  const [newHomeworkDate, setNewHomeworkDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [newHomeworkTask, setNewHomeworkTask] = useState('')
+  const [savingNewHomework, setSavingNewHomework] = useState(false)
   const [editingNews, setEditingNews] = useState<AdminNewsSubmission | null>(null)
   const [editNewsAuthor, setEditNewsAuthor] = useState('')
   const [editNewsDate, setEditNewsDate] = useState('')
@@ -225,6 +231,32 @@ function AdminPage() {
       toast.error(saveError instanceof Error ? saveError.message : 'Не удалось сохранить изменения')
     } finally {
       setSavingEdit(false)
+    }
+  }
+
+  async function onCreateHomework(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const subject = newHomeworkSubject.trim()
+    const task = newHomeworkTask.trim()
+    if (!subject || !task || !newHomeworkDate) {
+      toast.error('Заполни предмет, дату и задание')
+      return
+    }
+
+    setSavingNewHomework(true)
+    try {
+      await createHomework({ subject, task, due_date: newHomeworkDate })
+      setAddingHomework(false)
+      setNewHomeworkSubject('')
+      setNewHomeworkTask('')
+      setNewHomeworkDate(new Date().toISOString().slice(0, 10))
+      setActiveList('approved')
+      await loadQueue('approved', 'homework')
+      toast.success('ДЗ опубликовано и добавлено в историю твоего профиля')
+    } catch (createError) {
+      toast.error(createError instanceof Error ? createError.message : 'Не удалось добавить домашнее задание')
+    } finally {
+      setSavingNewHomework(false)
     }
   }
 
@@ -720,9 +752,16 @@ function AdminPage() {
                 <h2 className="text-xl font-bold sm:text-2xl">{pageTitle}</h2>
                 <p className="text-sm text-muted-foreground">{currentCount} {activeContent === 'news' ? (currentCount === 1 ? 'новость' : 'новостей') : (currentCount === 1 ? 'задание' : currentCount >= 2 && currentCount <= 4 ? 'задания' : 'заданий')}</p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold sm:text-sm ${activeList === 'pending' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}`}>
-                {activeList === 'pending' ? 'На проверке' : 'Видны на сайте'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeContent === 'homework' && (
+                  <Button type="button" onClick={() => setAddingHomework(true)}>
+                    <Plus className="size-4" />Добавить ДЗ
+                  </Button>
+                )}
+                <span className={`rounded-full px-3 py-1 text-xs font-bold sm:text-sm ${activeList === 'pending' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'}`}>
+                  {activeList === 'pending' ? 'На проверке' : 'Видны на сайте'}
+                </span>
+              </div>
             </div>
             {error && <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</p>}
             {loading ? (
@@ -825,6 +864,35 @@ function AdminPage() {
           </main>
         )}
       </div>
+
+      <Dialog open={addingHomework} onOpenChange={(open) => { if (!open && !savingNewHomework) setAddingHomework(false) }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Добавить домашнее задание</DialogTitle>
+            <DialogDescription>Задание сразу появится на сайте. Автором будет твой аккаунт, и запись отобразится в истории профиля.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => void onCreateHomework(event)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-homework-subject">Предмет</Label>
+              <Input id="new-homework-subject" value={newHomeworkSubject} onChange={(event) => setNewHomeworkSubject(event.target.value)} maxLength={60} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-homework-date">Дата выполнения</Label>
+              <Input id="new-homework-date" type="date" value={newHomeworkDate} onChange={(event) => setNewHomeworkDate(event.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-homework-task">Текст задания</Label>
+              <Textarea id="new-homework-task" value={newHomeworkTask} onChange={(event) => setNewHomeworkTask(event.target.value)} maxLength={2000} rows={5} required />
+            </div>
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setAddingHomework(false)} disabled={savingNewHomework}>Отмена</Button>
+              <Button type="submit" disabled={savingNewHomework || !newHomeworkSubject.trim() || !newHomeworkTask.trim() || !newHomeworkDate}>
+                {savingNewHomework ? 'Публикуем…' : 'Опубликовать ДЗ'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => { if (!open && !savingEdit) setEditing(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
