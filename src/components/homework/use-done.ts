@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { recordHomeworkCompletion } from '@/lib/gamification'
+import { toast } from 'sonner'
 
 const STORAGE_KEY = 'homework-done-v1'
 
@@ -24,6 +26,11 @@ export function useDone() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       } catch {
         // Storage full or disabled: keep the in-memory state.
+      }
+      if (value) {
+        void recordHomeworkCompletion(key, true).catch(() => toast.error('Не удалось начислить опыт. Проверь подключение.'))
+      } else {
+        void recordHomeworkCompletion(key, false).catch(() => toast.error('Не удалось обновить достижения.'))
       }
       return next
     })
