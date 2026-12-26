@@ -83,9 +83,16 @@ function bearerToken(request: Request): string | null {
 
 async function currentUser(request: Request) {
   const token = bearerToken(request)
-  if (!token) return null
-  const { data, error } = await admin.auth.getUser(token)
-  return error ? null : data.user
+  // The publishable/anon key is not a user session. Do not send it to Auth
+  // as though it were a bearer access token.
+  if (!token || token === publicKey || token === serverKey) return null
+  try {
+    const { data, error } = await admin.auth.getUser(token)
+    return error ? null : data.user
+  } catch (error) {
+    console.error('Unable to verify profile viewer session', error instanceof Error ? error.message : error)
+    return null
+  }
 }
 
 async function getProfile(userId: string): Promise<Profile | null> {
