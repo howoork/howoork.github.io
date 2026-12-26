@@ -25,7 +25,9 @@ export async function getHomework() {
         date: item.due_date,
         rawDate: item.due_date,
         task: item.task,
-        authorName: item.author_name,
+        authorName: item.profile?.display_name ?? item.author_name,
+        authorUsername: item.profile?.username,
+        authorIsVerified: item.profile?.is_verified ?? false,
         source: 'student' as const,
       }))
     } catch {
