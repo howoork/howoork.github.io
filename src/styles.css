@@ -850,7 +850,7 @@ code {
   width: 100% !important;
   height: auto !important;
   min-height: 4.25rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   gap: 0.25rem;
 }
@@ -878,7 +878,7 @@ code {
     width: auto !important;
     height: 2.25rem !important;
     min-height: 0;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: auto auto auto auto;
     gap: 0;
   }
 
