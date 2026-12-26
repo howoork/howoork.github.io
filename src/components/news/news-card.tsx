@@ -34,6 +34,7 @@ import {
   type NewsReaction,
 } from '@/lib/news-interactions'
 import { getSignedInAccount } from '@/lib/accounts'
+import { achievementStats } from '@/lib/gamification'
 import { hasAdminSession } from '@/lib/submissions'
 import { capitalize } from '@/components/homework/subjects'
 import { cn } from '@/lib/utils'
@@ -145,6 +146,15 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
       active = false
     }
   }, [item.id])
+
+  useEffect(() => {
+    if (!commentsOpen) return
+    const refreshCommentAchievements = () => {
+      void getNewsInteractions(item.id).then(setSnapshot).catch(() => undefined)
+    }
+    window.addEventListener('site-xp-changed', refreshCommentAchievements)
+    return () => window.removeEventListener('site-xp-changed', refreshCommentAchievements)
+  }, [commentsOpen, item.id])
 
   useEffect(() => {
     try {
@@ -424,7 +434,9 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
 
               {snapshot?.comments.length ? (
                 <div className="space-y-2">
-                  {snapshot.comments.map((comment) => (
+                  {snapshot.comments.map((comment) => {
+                    const commentAchievement = achievementStats(0, comment.xp ?? 0)
+                    return (
                     <article
                       key={comment.id}
                       className="rounded-xl border border-border/70 bg-background p-3 shadow-sm"
@@ -461,6 +473,15 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
                               {comment.is_verified && (
                                 <BadgeCheck className="size-4 shrink-0 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />
                               )}
+                              {comment.username && (
+                                <span
+                                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs leading-none"
+                                  title={`${commentAchievement.title} · ${commentAchievement.xp} XP`}
+                                  aria-label={`${commentAchievement.title}, уровень ${commentAchievement.level}`}
+                                >
+                                  {commentAchievement.badge}
+                                </span>
+                              )}
                             </p>
                             <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
                               {commentDateFormat.format(new Date(comment.created_at))}
@@ -481,7 +502,8 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
                       </div>
                       <p className="mt-2 break-words whitespace-pre-wrap text-sm">{comment.body}</p>
                     </article>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <p className="rounded-xl border border-dashed border-border bg-background/60 px-3 py-5 text-center text-sm text-muted-foreground">
