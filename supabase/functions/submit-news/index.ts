@@ -92,6 +92,25 @@ Deno.serve(async (request) => {
     }
 
     const admin = getServiceClient()
+    let userId: string | null = null
+    let resolvedAuthorName = authorName
+    const authorization = request.headers.get('Authorization') ?? ''
+    if (authorization.toLowerCase().startsWith('bearer ')) {
+      const accessToken = authorization.slice(7).trim()
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      if (accessToken && accessToken !== anonKey) {
+        const { data: authData, error: authError } = await admin.auth.getUser(accessToken)
+        if (authError || !authData.user) return json({ message: 'Сессия аккаунта истекла. Войди снова.' }, 401)
+        const { data: profile, error: profileError } = await admin
+          .from('user_profiles')
+          .select('display_name')
+          .eq('id', authData.user.id)
+          .maybeSingle()
+        if (profileError || !profile?.display_name) return json({ message: 'Не удалось загрузить профиль аккаунта.' }, 400)
+        userId = authData.user.id
+        if (!isAnonymous) resolvedAuthorName = profile.display_name
+      }
+    }
     const tokenHash = await sha256(trackingToken)
     const clientIp =
       request.headers.get('cf-connecting-ip') ??
@@ -173,7 +192,8 @@ Deno.serve(async (request) => {
     const { data, error } = await admin
       .from('news_submissions')
       .insert({
-        author_name: authorName,
+        author_name: resolvedAuthorName,
+        user_id: userId,
         is_anonymous: isAnonymous,
         news_date: newsDate,
         type,
