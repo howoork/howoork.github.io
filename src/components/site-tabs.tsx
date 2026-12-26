@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AppInstall } from '@/components/app-install'
 import { getSignedInAccount } from '@/lib/accounts'
+import { achievementStats, getAchievementStats, type AchievementStats } from '@/lib/gamification'
 import {
   Check,
   ChevronDown,
@@ -63,12 +64,36 @@ export function SiteTabs() {
   const [menuCollapsed, setMenuCollapsed] = useState(false)
   const [settingsReady, setSettingsReady] = useState(false)
   const [account, setAccount] = useState(() => getSignedInAccount())
+  const [accountAchievements, setAccountAchievements] = useState<AchievementStats>(() => achievementStats(0))
 
   useEffect(() => {
     const refreshAccount = () => setAccount(getSignedInAccount())
     window.addEventListener('site-account-changed', refreshAccount)
     return () => window.removeEventListener('site-account-changed', refreshAccount)
   }, [])
+
+  useEffect(() => {
+    let active = true
+    const refreshAchievements = () => {
+      if (!account) {
+        setAccountAchievements(achievementStats(0))
+        return
+      }
+      void getAchievementStats(account.id)
+        .then((stats) => {
+          if (active) setAccountAchievements(stats)
+        })
+        .catch(() => {
+          if (active) setAccountAchievements(achievementStats(0))
+        })
+    }
+    refreshAchievements()
+    window.addEventListener('site-xp-changed', refreshAchievements)
+    return () => {
+      active = false
+      window.removeEventListener('site-xp-changed', refreshAchievements)
+    }
+  }, [account])
 
   // Restore saved preferences after hydration. The old theme key is kept compatible.
   useEffect(() => {
@@ -193,8 +218,8 @@ export function SiteTabs() {
           ))}
           <Link
             to="/account"
-            aria-label={account ? `Аккаунт @${account.username}` : 'Войти или зарегистрироваться'}
-            title={account ? `@${account.username}` : 'Аккаунт'}
+            aria-label={account ? `Аккаунт @${account.username}, ${accountAchievements.title}, ${accountAchievements.xp} XP` : 'Войти или зарегистрироваться'}
+            title={account ? `@${account.username} · ${accountAchievements.title} · ${accountAchievements.xp} XP` : 'Аккаунт'}
             className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 self-center rounded-xl border border-border bg-card px-2 text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11 sm:px-3"
           >
             {account?.avatar_url ? (
@@ -205,6 +230,8 @@ export function SiteTabs() {
               <UserRound className="size-4" aria-hidden />
             )}
             <span className="hidden max-w-24 truncate text-xs font-bold sm:inline">{account ? account.username : 'Аккаунт'}</span>
+            {account?.is_verified && <BadgeCheck className="size-3.5 shrink-0 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
+            {account && <span className="shrink-0 text-sm leading-none" title={accountAchievements.title}>{accountAchievements.badge}</span>}
           </Link>
         </nav>
 
