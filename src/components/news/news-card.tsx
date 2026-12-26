@@ -297,7 +297,23 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
           </>
         )}
         {item.authorName && (
-          <p className="mt-2 text-xs font-semibold text-muted-foreground">Предложил(а): {item.authorName}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-1 text-xs font-semibold text-muted-foreground">
+            Предложил(а):
+            {item.authorUsername ? (
+              <Link
+                to="/profile/$username"
+                params={{ username: item.authorUsername }}
+                className="hover:text-primary hover:underline"
+              >
+                {item.authorName}
+              </Link>
+            ) : (
+              item.authorName
+            )}
+            {item.authorIsVerified && (
+              <BadgeCheck className="size-3.5 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />
+            )}
+          </p>
         )}
         {item.link && (
           <a
