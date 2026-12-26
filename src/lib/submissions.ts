@@ -243,6 +243,7 @@ export function updateCachedAccount(values: {
   const session = readAdminSession()
   if (!session) return
   saveAdminSession({ ...session, ...values })
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('site-account-changed'))
 }
 
 export function clearAdminSession(): void {
