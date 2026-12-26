@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BadgeCheck, BookOpen, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { BadgeCheck, BookOpen, Check, Flag, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -37,6 +37,7 @@ import {
   type SiteUpdate,
 } from '@/lib/site-updates'
 import {
+  getAdminAccessToken,
   getMyAccount,
   listAccountsForAdmin,
   resetAccountPassword,
@@ -73,7 +74,8 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
-type AdminContent = 'homework' | 'news' | 'updates' | 'users'
+type AdminContent = 'homework' | 'news' | 'updates' | 'users' | 'reports'
+type HomeworkErrorReport = { id: string; subject: string; task: string; message: string; status: 'new' | 'reviewed' | 'fixed' | 'dismissed'; created_at: string; user_profiles?: { username: string; display_name: string } | null }
 
 function AdminPage() {
   const [username, setUsername] = useState('')
@@ -85,6 +87,7 @@ function AdminPage() {
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
   const [siteUpdates, setSiteUpdates] = useState<SiteUpdate[]>([])
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
+  const [errorReports, setErrorReports] = useState<HomeworkErrorReport[]>([])
   const [resettingAccount, setResettingAccount] = useState<AdminAccount | null>(null)
   const [newAccountPassword, setNewAccountPassword] = useState('')
   const [savingAccountPassword, setSavingAccountPassword] = useState(false)
@@ -128,7 +131,14 @@ function AdminPage() {
       } else if (content === 'updates') {
         const updates = await getSiteUpdates()
         setSiteUpdates(updates)
-      } else {
+      } else if (content === 'reports') {
+        const token = await getAdminAccessToken()
+        const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\\/$/, '')
+        const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
+        const response = await fetch(url + '/rest/v1/homework_error_reports?select=id,subject,task,message,status,created_at,user_profiles(username,display_name)&order=created_at.desc&limit=100', { headers: { apikey: key, Authorization: 'Bearer ' + token } })
+        if (!response.ok) throw new Error('Не удалось загрузить сообщения об ошибках')
+        setErrorReports(await response.json() as HomeworkErrorReport[])
+      } else if (content === 'users') {
         const queue = await getAdminQueue(list)
         setItems(queue)
       }
@@ -181,7 +191,7 @@ function AdminPage() {
   }
 
   async function onChangeContent(value: string) {
-    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users') return
+    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users' && value !== 'reports') return
     setActiveContent(value)
     await loadQueue(activeList, value)
   }
@@ -497,14 +507,18 @@ function AdminPage() {
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeContent === 'users'
+  const pageTitle = activeContent === 'reports'
+    ? 'Сообщения об ошибках ДЗ'
+    : activeContent === 'users'
     ? 'Управление аккаунтами'
     : activeContent === 'updates'
       ? 'История обновлений сайта'
       : activeContent === 'news'
       ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
       : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
-  const currentCount = activeContent === 'users'
+  const currentCount = activeContent === 'reports'
+    ? errorReports.length
+    : activeContent === 'users'
     ? accounts.length
     : activeContent === 'updates'
       ? siteUpdates.length
@@ -565,7 +579,7 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-4 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-5 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
                 <TabsTrigger value="homework" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <BookOpen className="size-4" />
                   <span className="sm:hidden">ДЗ</span>
@@ -580,6 +594,7 @@ function AdminPage() {
                   <span className="sm:hidden">Обновления</span>
                   <span className="hidden sm:inline">Обновления</span>
                 </TabsTrigger>
+                <TabsTrigger value="reports" className="admin-content-tabs-trigger min-w-0 whitespace-normal"><Flag className="size-4" /><span>Ошибки</span></TabsTrigger>
                 <TabsTrigger value="users" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <Users className="size-4" />
                   <span>Аккаунты</span>
@@ -587,7 +602,21 @@ function AdminPage() {
               </TabsList>
             </Tabs>
 
-            {activeContent === 'users' ? (
+            {activeContent === 'reports' ? (
+              <section className="mt-5 space-y-3">
+                {errorReports.length === 0 ? <div className="rounded-xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">Сообщений об ошибках пока нет.</div> : errorReports.map((report) => (
+                  <article key={report.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-primary">{report.subject}</h3><span className="text-xs text-muted-foreground">{formatDateTime(report.created_at)}</span></div>
+                    <p className="mt-2 text-sm text-muted-foreground">От @{report.user_profiles?.username ?? 'пользователь'}</p>
+                    <p className="mt-3 whitespace-pre-wrap text-sm">{report.message}</p>
+                    <details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-muted-foreground">Посмотреть текст задания</summary><p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{report.task}</p></details>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(['reviewed','fixed','dismissed'] as const).map((status) => <Button key={status} size="sm" variant={report.status === status ? 'default' : 'outline'} onClick={async () => { try { const token = await getAdminAccessToken(); const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\\/$/, ''); const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''; const response = await fetch(url + '/rest/v1/homework_error_reports?id=eq.' + report.id, { method: 'PATCH', headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ status }) }); if (!response.ok) throw new Error('Не удалось обновить статус'); setErrorReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item)); toast.success('Статус сообщения обновлён') } catch (e) { toast.error(e instanceof Error ? e.message : 'Ошибка') } }}>{status === 'reviewed' ? 'Проверено' : status === 'fixed' ? 'Исправлено' : 'Не ошибка'}</Button>)}
+                    </div>
+                  </article>
+                ))}
+              </section>
+            ) : activeContent === 'users' ? (
               <section className="mt-5 space-y-4">
                 <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2">
