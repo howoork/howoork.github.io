@@ -132,11 +132,11 @@ function AccountPage() {
   }
 
   if (checking) {
-    return <main className="paper min-h-[60vh] px-4 py-12"><div className="mx-auto max-w-xl rounded-2xl border bg-card p-6 text-center text-muted-foreground">Загружаем аккаунт…</div></main>
+    return <main className="paper min-h-[60vh] py-12 pr-4 pl-14 sm:pr-6 sm:pl-16"><div className="mx-auto max-w-xl rounded-2xl border bg-card p-6 text-center text-muted-foreground">Загружаем аккаунт…</div></main>
   }
 
   return (
-    <main className="paper min-h-screen px-4 py-8 pb-16">
+    <main className="paper min-h-screen py-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
       <div className="mx-auto max-w-xl space-y-5">
         <header className="flex items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
