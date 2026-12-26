@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { isSupabaseConfigured, type SubmissionStatus } from '@/lib/submissions'
+import { notifyXpUpdated } from '@/lib/gamification'
 import {
   createTrackingToken,
   getTrackedNewsStatus,
@@ -151,6 +152,7 @@ export function NewsSubmissionControls() {
         website,
         imageUrl,
       })
+      notifyXpUpdated()
       try {
         const next = saveTrackedNews({
           id: result.id,
@@ -194,7 +196,7 @@ export function NewsSubmissionControls() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>Предложить новость</DialogTitle>
-            <DialogDescription>Новость появится в общей ленте только после проверки администратором.</DialogDescription>
+            <DialogDescription>Новость появится в общей ленте только после проверки администратором. Если ты вошёл в аккаунт, за предложение начисляется +10 XP.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
             <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3">
