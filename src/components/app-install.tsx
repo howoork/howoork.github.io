@@ -218,8 +218,7 @@ export function AppInstall() {
         title="Скачать приложение"
       >
         <Download className="size-4 shrink-0" aria-hidden />
-        <span className="app-install-button-label-mobile">Скачать</span>
-        <span className="app-install-button-label-desktop">Скачать приложение</span>
+        <span className="app-install-button-label">Скачать приложение</span>
       </button>
       {dialog && typeof document !== 'undefined' ? createPortal(dialog, document.body) : null}
     </>
