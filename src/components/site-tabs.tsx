@@ -222,18 +222,18 @@ export function SiteTabs() {
             {account?.is_verified && <BadgeCheck className="size-3.5 shrink-0 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
             {account && <span className="shrink-0 text-sm leading-none" title={accountAchievements.title}>{accountAchievements.badge}</span>}
           </Link>
-        </nav>
-
-        <div className="relative mx-auto flex max-w-content items-center justify-center px-2 pb-2 sm:px-6">
-          <AppInstall />
           <Link
             to="/admin"
             aria-label="Открыть панель администратора"
             title="Панель администратора"
-            className="absolute right-2 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:right-6 sm:size-11"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-11"
           >
             <Star className="size-4" aria-hidden />
           </Link>
+        </nav>
+
+        <div className="mx-auto flex max-w-content items-center justify-center px-2 pb-2 sm:px-6">
+          <AppInstall />
         </div>
 
         <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
