@@ -1,4 +1,5 @@
-import { Copy, Star } from 'lucide-react'
+import { BadgeCheck, Copy, Star } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import { Checkbox } from '@/components/ui/checkbox'
@@ -127,8 +128,22 @@ export function HomeworkCard({
           <TaskText text={item.task} />
         </p>
         {item.authorName && (
-          <p className="mt-2 text-xs font-semibold text-muted-foreground">
-            Предложил(а): {item.authorName}
+          <p className="mt-2 flex flex-wrap items-center gap-1 text-xs font-semibold text-muted-foreground">
+            Предложил(а):
+            {item.authorUsername ? (
+              <Link
+                to="/profile/$username"
+                params={{ username: item.authorUsername }}
+                className="hover:text-primary hover:underline"
+              >
+                {item.authorName}
+              </Link>
+            ) : (
+              item.authorName
+            )}
+            {item.authorIsVerified && (
+              <BadgeCheck className="size-3.5 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />
+            )}
           </p>
         )}
       </div>
