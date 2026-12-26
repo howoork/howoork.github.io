@@ -26,6 +26,13 @@ export type PublicSubmission = {
   subject: string
   task: string
   due_date: string
+  user_id?: string | null
+  profile?: {
+    username: string
+    display_name: string
+    avatar_url: string | null
+    is_verified: boolean
+  } | null
 }
 
 export type AdminSubmission = PublicSubmission & {
@@ -72,7 +79,7 @@ export async function getApprovedSubmissions(): Promise<PublicSubmission[]> {
   if (!isSupabaseConfigured()) return []
 
   const query = new URLSearchParams({
-    select: 'id,author_name,subject,task,due_date',
+    select: 'id,author_name,subject,task,due_date,user_id',
     order: 'due_date.asc,created_at.asc',
     limit: '300',
   })
@@ -81,7 +88,35 @@ export async function getApprovedSubmissions(): Promise<PublicSubmission[]> {
     cache: 'no-store',
   })
   if (!response.ok) throw await readError(response, 'Не удалось загрузить задания учеников')
-  return (await response.json()) as PublicSubmission[]
+  const submissions = await response.json() as PublicSubmission[]
+  const userIds = Array.from(new Set(submissions.map((item) => item.user_id).filter((id): id is string => Boolean(id))))
+  if (userIds.length === 0) return submissions
+
+  try {
+    const profilesQuery = new URLSearchParams({
+      select: 'id,username,display_name,avatar_url,is_verified',
+      id: `in.(${userIds.join(',')})`,
+    })
+    const profilesResponse = await fetch(`${SUPABASE_URL}/rest/v1/user_profiles?${profilesQuery}`, {
+      headers: apiHeaders(),
+      cache: 'no-store',
+    })
+    if (!profilesResponse.ok) return submissions
+    const profiles = await profilesResponse.json() as Array<{
+      id: string
+      username: string
+      display_name: string
+      avatar_url: string | null
+      is_verified: boolean
+    }>
+    const profileMap = new Map(profiles.map((profile) => [profile.id, profile]))
+    return submissions.map((item) => ({
+      ...item,
+      profile: item.user_id ? profileMap.get(item.user_id) ?? null : null,
+    }))
+  } catch {
+    return submissions
+  }
 }
 
 export async function submitHomework(input: {
