@@ -215,12 +215,17 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось создать аккаунт. Проверь ник и попробуй ещё раз.' }, 400)
       }
 
-      const { error: profileUpdateError } = await admin
+      // Create or repair the public profile explicitly. The Auth insert trigger
+      // may run before app metadata is finalized, so it cannot be the only path.
+      const { error: profileUpsertError } = await admin
         .from('user_profiles')
-        .update({ display_name: identity.displayName })
-        .eq('id', created.user.id)
-      if (profileUpdateError) {
-        console.error('Unable to set profile display name', profileUpdateError.message)
+        .upsert({
+          id: created.user.id,
+          username: identity.username,
+          display_name: identity.displayName,
+        }, { onConflict: 'id' })
+      if (profileUpsertError) {
+        console.error('Unable to create account profile', profileUpsertError.message)
         return json({ message: 'Аккаунт создан, но профиль не удалось подготовить. Попробуй войти.' }, 500)
       }
 
