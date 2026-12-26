@@ -40,6 +40,13 @@ export type PublicNewsSubmission = {
   image_url?: string | null
   is_pinned?: boolean
   is_anonymous?: boolean
+  user_id?: string | null
+  profile?: {
+    username: string
+    display_name: string
+    avatar_url: string | null
+    is_verified: boolean
+  } | null
 }
 
 export type AdminNewsSubmission = PublicNewsSubmission & {
@@ -80,9 +87,9 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
   }
 
   // Support both the current schema and older databases during migration rollout.
-  let response = await load('id,author_name,news_date,type,title,body,link,created_at,is_anonymous,image_url,is_pinned')
+  let response = await load('id,author_name,news_date,type,title,body,link,created_at,is_anonymous,image_url,is_pinned,user_id')
   if (!response.ok) {
-    response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned')
+    response = await load('id,author_name,news_date,type,title,body,link,created_at,image_url,is_pinned,user_id')
   }
   if (!response.ok) {
     response = await load(
@@ -92,7 +99,35 @@ export async function getApprovedNewsSubmissions(): Promise<PublicNewsSubmission
     if (!response.ok) throw await responseError(response, 'Не удалось загрузить предложенные новости')
   }
 
-  return (await response.json()) as PublicNewsSubmission[]
+  const submissions = await response.json() as PublicNewsSubmission[]
+  const userIds = Array.from(new Set(submissions.map((item) => item.user_id).filter((id): id is string => Boolean(id))))
+  if (userIds.length === 0) return submissions
+
+  try {
+    const profilesQuery = new URLSearchParams({
+      select: 'id,username,display_name,avatar_url,is_verified',
+      id: `in.(${userIds.join(',')})`,
+    })
+    const profilesResponse = await fetch(`${SUPABASE_URL}/rest/v1/user_profiles?${profilesQuery}`, {
+      headers: headers(),
+      cache: 'no-store',
+    })
+    if (!profilesResponse.ok) return submissions
+    const profiles = await profilesResponse.json() as Array<{
+      id: string
+      username: string
+      display_name: string
+      avatar_url: string | null
+      is_verified: boolean
+    }>
+    const profileMap = new Map(profiles.map((profile) => [profile.id, profile]))
+    return submissions.map((item) => ({
+      ...item,
+      profile: item.user_id ? profileMap.get(item.user_id) ?? null : null,
+    }))
+  } catch {
+    return submissions
+  }
 }
 
 export async function uploadNewsImage(file: File): Promise<string> {
