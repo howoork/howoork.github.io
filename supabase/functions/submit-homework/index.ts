@@ -32,6 +32,25 @@ Deno.serve(async (request) => {
     if (!/^[a-f0-9]{64}$/i.test(trackingToken)) return json({ message: 'Неверный ключ отслеживания' }, 400)
 
     const admin = getServiceClient()
+    let userId: string | null = null
+    let resolvedAuthorName = authorName
+    const authorization = request.headers.get('Authorization') ?? ''
+    if (authorization.toLowerCase().startsWith('bearer ')) {
+      const accessToken = authorization.slice(7).trim()
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      if (accessToken && accessToken !== anonKey) {
+        const { data: authData, error: authError } = await admin.auth.getUser(accessToken)
+        if (authError || !authData.user) return json({ message: 'Сессия аккаунта истекла. Войди снова.' }, 401)
+        const { data: profile, error: profileError } = await admin
+          .from('user_profiles')
+          .select('display_name')
+          .eq('id', authData.user.id)
+          .maybeSingle()
+        if (profileError || !profile?.display_name) return json({ message: 'Не удалось загрузить профиль аккаунта.' }, 400)
+        userId = authData.user.id
+        resolvedAuthorName = profile.display_name
+      }
+    }
     const clientIp =
       request.headers.get('cf-connecting-ip') ??
       request.headers.get('x-real-ip') ??
@@ -57,7 +76,8 @@ Deno.serve(async (request) => {
     const { data, error } = await admin
       .from('homework_submissions')
       .insert({
-        author_name: authorName,
+        author_name: resolvedAuthorName,
+        user_id: userId,
         subject,
         task,
         due_date: dueDate,
