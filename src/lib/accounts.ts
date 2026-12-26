@@ -63,12 +63,14 @@ type AccountResult = {
   message?: string
 }
 
-function publicHeaders(accessToken = SUPABASE_ANON_KEY): HeadersInit {
-  return {
+function publicHeaders(accessToken?: string): HeadersInit {
+  const headers: Record<string, string> = {
     apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   }
+  // API keys belong in apikey, not Authorization. Only signed-in users get a bearer JWT.
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  return headers
 }
 
 async function readError(response: Response, fallback: string): Promise<Error> {
@@ -83,7 +85,7 @@ async function readError(response: Response, fallback: string): Promise<Error> {
 async function accountsRequest<T>(
   action: string,
   body: Record<string, unknown> = {},
-  accessToken = SUPABASE_ANON_KEY,
+  accessToken?: string,
 ): Promise<T> {
   if (!isSupabaseConfigured()) throw new Error('Подключение аккаунтов пока не настроено.')
   const response = await fetch(`${SUPABASE_URL}/functions/v1/accounts`, {
@@ -143,12 +145,13 @@ export async function getMyAccount(): Promise<{ profile: AccountProfile; isAdmin
 export async function getProfileActivity(username: string): Promise<ProfileActivity> {
   // Activity is public, so an expired local session must not prevent the
   // public part of the profile history from loading.
-  let accessToken = SUPABASE_ANON_KEY
+  let accessToken: string | undefined
   if (hasAccountSession()) {
     try {
       accessToken = await getAdminAccessToken()
     } catch {
-      accessToken = SUPABASE_ANON_KEY
+      // Continue as a public viewer; private pending submissions stay hidden.
+      accessToken = undefined
     }
   }
 
