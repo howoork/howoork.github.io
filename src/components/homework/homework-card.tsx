@@ -1,6 +1,8 @@
-import { BadgeCheck, Copy, Star } from 'lucide-react'
+import { useState } from 'react'
+import { BadgeCheck, Copy, Star, Flag } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { submitHomeworkErrorReport } from '@/lib/gamification'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import type { HomeworkItem } from '@/lib/homework'
@@ -47,9 +49,28 @@ export function HomeworkCard({
   onToggle: (done: boolean) => void
   onToggleFavorite?: (favorite: boolean) => void
 }) {
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportMessage, setReportMessage] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
   const { icon: Icon, hue } = subjectStyle(item.subject)
   const checkboxId = `done-${item.id}`
   const taskText = typeof item.task === 'string' ? item.task : ''
+
+  async function sendReport(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!reportMessage.trim()) return
+    setReportBusy(true)
+    try {
+      await submitHomeworkErrorReport({ homeworkKey: item.id, subject: item.subject, task: item.task, message: reportMessage })
+      toast.success('Сообщение отправлено администраторам')
+      setReportMessage('')
+      setReportOpen(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
+    } finally {
+      setReportBusy(false)
+    }
+  }
 
   async function copyTask() {
     if (!taskText.trim()) return
@@ -127,6 +148,16 @@ export function HomeworkCard({
         >
           <TaskText text={item.task} />
         </p>
+        <div className="mt-3">
+          <button type="button" onClick={() => setReportOpen((open) => !open)} className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary">
+            <Flag className="size-3.5" /> Сообщить об ошибке
+          </button>
+          {reportOpen && <form onSubmit={(event) => void sendReport(event)} className="mt-2 space-y-2 rounded-lg border bg-muted/40 p-3">
+            <label htmlFor={`report-${item.id}`} className="block text-xs font-bold">Что не так с заданием?</label>
+            <textarea id={`report-${item.id}`} value={reportMessage} onChange={(event) => setReportMessage(event.target.value)} maxLength={500} rows={3} required placeholder="Например: неправильная дата или опечатка…" className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground">До 500 символов. Нужен аккаунт.</span><button type="submit" disabled={reportBusy || !reportMessage.trim()} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50">{reportBusy ? 'Отправляем…' : 'Отправить'}</button></div>
+          </form>}
+        </div>
         {item.authorName && (
           <p className="mt-2 flex flex-wrap items-center gap-1 text-xs font-semibold text-muted-foreground">
             Предложил(а):
