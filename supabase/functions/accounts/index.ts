@@ -202,6 +202,9 @@ Deno.serve(async (request) => {
         email: internalEmail,
         password: body.password,
         email_confirm: true,
+        app_metadata: {
+          account_managed: true,
+        },
         user_metadata: {
           username: identity.username,
           display_name: identity.displayName,
