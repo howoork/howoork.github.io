@@ -312,7 +312,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         </button>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-          <div className="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto">
+          <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2">
             {(reactionsExpanded ? NEWS_REACTIONS : NEWS_REACTIONS.slice(0, 2)).map((reaction) => {
               const selected = snapshot?.myReaction === reaction
               const count = snapshot?.counts[reaction] ?? 0
@@ -335,14 +335,16 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
               )
             })}
             {NEWS_REACTIONS.length > 2 && (
-              <button
-                type="button"
-                aria-expanded={reactionsExpanded}
-                onClick={() => setReactionsExpanded((expanded) => !expanded)}
-                className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-dashed bg-background px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:px-3 sm:text-sm"
-              >
-                {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
-              </button>
+              <div className={cn('inline-flex', reactionsExpanded && 'basis-full')}>
+                <button
+                  type="button"
+                  aria-expanded={reactionsExpanded}
+                  onClick={() => setReactionsExpanded((expanded) => !expanded)}
+                  className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-dashed bg-background px-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
+                </button>
+              </div>
             )}
           </div>
           <button
