@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getSignedInAccount } from '@/lib/accounts'
 import { recordHomeworkCompletion } from '@/lib/gamification'
 import { toast } from 'sonner'
 
@@ -7,6 +8,19 @@ const STORAGE_KEY = 'homework-done-v1'
 /** Personal "done" checkmarks, kept only in this browser. */
 export function useDone() {
   const [done, setDone] = useState<Record<string, true>>({})
+
+  // Sync locally saved checkmarks after the visitor signs in.
+  useEffect(() => {
+    const sync = () => {
+      if (!getSignedInAccount()) return
+      for (const key of Object.keys(done)) {
+        void recordHomeworkCompletion(key, true).catch(() => toast.error('Не удалось синхронизировать опыт.'))
+      }
+    }
+    window.addEventListener('site-account-changed', sync)
+    sync()
+    return () => window.removeEventListener('site-account-changed', sync)
+  }, [done])
 
   useEffect(() => {
     try {
@@ -27,13 +41,9 @@ export function useDone() {
       } catch {
         // Storage full or disabled: keep the in-memory state.
       }
-      if (value) {
-        void recordHomeworkCompletion(key, true).catch(() => toast.error('Не удалось начислить опыт. Проверь подключение.'))
-      } else {
-        void recordHomeworkCompletion(key, false).catch(() => toast.error('Не удалось обновить достижения.'))
-      }
       return next
     })
+    void recordHomeworkCompletion(key, value).catch(() => toast.error('Не удалось обновить опыт. Проверь подключение.'))
   }, [])
 
   return { done, toggle }
