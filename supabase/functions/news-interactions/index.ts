@@ -127,6 +127,19 @@ async function getSnapshot(
     }
   }
 
+  const xpMap = new Map<string, number>()
+  if (userIds.length > 0) {
+    const { data: totals, error: totalsError } = await admin
+      .from('homework_completion_totals')
+      .select('user_id, xp')
+      .in('user_id', userIds)
+    if (totalsError) {
+      console.error('Unable to load comment author XP totals', totalsError.message)
+    } else {
+      for (const row of totals ?? []) xpMap.set(row.user_id, row.xp ?? 0)
+    }
+  }
+
   const comments = (commentResult.data ?? []).map((comment) => {
     const profile = comment.user_id ? profileMap.get(comment.user_id) : null
     return {
@@ -135,6 +148,7 @@ async function getSnapshot(
       display_name: profile?.display_name ?? null,
       avatar_url: profile?.avatar_url ?? null,
       is_verified: profile?.is_verified ?? false,
+      xp: comment.user_id ? xpMap.get(comment.user_id) ?? 0 : 0,
     }
   })
 
