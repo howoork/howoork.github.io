@@ -12,6 +12,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
 import { getProfileActivity, getPublicProfile } from '@/lib/accounts'
+import { getAchievementStats } from '@/lib/gamification'
 
 export const Route = createFileRoute('/profile/$username')({
   loader: async ({ params }) => {
@@ -19,12 +20,16 @@ export const Route = createFileRoute('/profile/$username')({
     if (!profile) return { profile: null, activity: null, activityError: false }
 
     try {
-      const activity = await getProfileActivity(profile.username)
-      return { profile, activity, activityError: false }
+      const [activity, achievements] = await Promise.all([
+        getProfileActivity(profile.username),
+        getAchievementStats(profile.id),
+      ])
+      return { profile, activity, achievements, activityError: false }
     } catch {
       return {
         profile,
         activity: { homework: [], comments: [], reactions: [], isOwner: false },
+        achievements: { completed: 0, xp: 0, level: 0, title: 'Начинающий', nextAt: 1, badge: '🌱' },
         activityError: true,
       }
     }
@@ -71,7 +76,7 @@ function statusClass(status: 'pending' | 'approved' | 'rejected') {
 }
 
 function PublicProfilePage() {
-  const { profile, activity, activityError } = Route.useLoaderData()
+  const { profile, activity, achievements, activityError } = Route.useLoaderData()
 
   if (!profile) {
     return (
@@ -109,10 +114,19 @@ function PublicProfilePage() {
               <h1 className="flex flex-wrap items-center justify-center gap-2 break-words text-3xl font-extrabold sm:justify-start">
                 {profile.display_name}
                 {profile.is_verified && <BadgeCheck className="size-6 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
+                <span className="inline-flex items-center gap-1 rounded-full border bg-secondary px-2.5 py-1 text-xs font-extrabold" title={achievements.title}>{achievements.badge} {achievements.title}</span>
               </h1>
               <p className="mt-1 text-muted-foreground">@{profile.username}</p>
               {profile.is_verified && <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="size-3.5" /> Администратор</span>}
             </div>
+          </div>
+          <div className="mt-5 rounded-xl border bg-muted/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Уровень {achievements.level}</p><p className="text-lg font-extrabold">{achievements.xp} XP · {achievements.title}</p></div>
+              <span className="text-3xl" aria-hidden>{achievements.badge}</span>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, achievements.completed / achievements.nextAt * 100)}%` }} /></div>
+            <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. За каждую галочку начисляется 10 XP. Следующая награда — на {achievements.nextAt} выполненных заданиях.</p>
           </div>
           {profile.bio ? (
             <p className="mt-6 whitespace-pre-wrap break-words leading-relaxed">{profile.bio}</p>
