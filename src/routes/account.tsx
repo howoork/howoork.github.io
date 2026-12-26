@@ -218,11 +218,11 @@ function AccountPage() {
                 </div>
                 <span className="text-4xl" aria-hidden>{achievements.badge}</span>
               </div>
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, achievements.completed / achievements.nextAt * 100)}%` }} /></div>
-              <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Следующая награда — на {achievements.nextAt} галочках.</p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${achievements.progress}%` }} /></div>
+              <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Галочка за ДЗ — 5 XP; предложение ДЗ — 10 XP; предложение новости — 10 XP. Следующий бейдж — на {achievements.nextAt} XP.</p>
               <div className="mt-3 rounded-xl bg-muted/50 p-3 text-sm">
                 <p className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> Как получать опыт</p>
-                <p className="mt-1 text-muted-foreground">Открой раздел «Домашнее задание», войди в аккаунт и ставь галочку «сделал» у выполненных заданий. За каждое начисляется 10 XP. Снятие галочки убирает эти очки.</p>
+                <p className="mt-1 text-muted-foreground">За каждую галочку «сделал» начисляется 5 XP. За успешно отправленное предложение домашнего задания или новости начисляется 10 XP. Каждая отправка учитывается один раз.</p>
               </div>
               <Button asChild size="sm" variant="outline" className="mt-3"><Link to="/profile/$username" params={{ username: profile.username }}>Посмотреть бейдж в профиле</Link></Button>
             </section>
