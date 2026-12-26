@@ -75,7 +75,7 @@ function PublicProfilePage() {
 
   if (!profile) {
     return (
-      <main className="paper grid min-h-[60vh] place-items-center px-4 py-12">
+      <main className="paper grid min-h-[60vh] place-items-center py-12 pr-4 pl-14 sm:pr-6 sm:pl-16">
         <div className="max-w-md rounded-2xl border bg-card p-6 text-center shadow-sm">
           <UserRound className="mx-auto size-10 text-muted-foreground" />
           <h1 className="mt-3 text-xl font-bold">Профиль не найден</h1>
@@ -92,7 +92,7 @@ function PublicProfilePage() {
   const reactions = activity?.reactions ?? []
 
   return (
-    <main className="paper min-h-screen px-4 py-8 pb-16">
+    <main className="paper min-h-screen py-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Профиль участника</p>
