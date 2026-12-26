@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { BadgeCheck, BookOpen, Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -11,7 +11,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { NewsImagePicker } from '@/components/news/news-image-picker'
 import {
-  adminSignIn,
   clearAdminSession,
   deleteSubmission,
   editSubmission,
@@ -36,6 +35,13 @@ import {
   getSiteUpdates,
   type SiteUpdate,
 } from '@/lib/site-updates'
+import {
+  getMyAccount,
+  listAccountsForAdmin,
+  setAccountVerified,
+  signInAccount,
+  type AdminAccount,
+} from '@/lib/accounts'
 
 export const Route = createFileRoute('/admin')({
   head: () => ({
@@ -65,10 +71,10 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
-type AdminContent = 'homework' | 'news' | 'updates'
+type AdminContent = 'homework' | 'news' | 'updates' | 'users'
 
 function AdminPage() {
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [signedIn, setSignedIn] = useState(false)
   const [activeList, setActiveList] = useState<AdminList>('pending')
@@ -76,6 +82,7 @@ function AdminPage() {
   const [items, setItems] = useState<AdminSubmission[]>([])
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
   const [siteUpdates, setSiteUpdates] = useState<SiteUpdate[]>([])
+  const [accounts, setAccounts] = useState<AdminAccount[]>([])
   const [updateTitle, setUpdateTitle] = useState('')
   const [updateDescription, setUpdateDescription] = useState('')
   const [savingUpdate, setSavingUpdate] = useState(false)
@@ -102,7 +109,10 @@ function AdminPage() {
     setLoading(true)
     setError('')
     try {
-      if (content === 'news') {
+      if (content === 'users') {
+        const users = await listAccountsForAdmin()
+        setAccounts(users)
+      } else if (content === 'news') {
         const queue = await getAdminNewsQueue(list)
         setNewsItems(queue)
       } else if (content === 'updates') {
@@ -138,7 +148,12 @@ function AdminPage() {
     setLoading(true)
     setError('')
     try {
-      await adminSignIn(email.trim(), password)
+      await signInAccount(username.trim(), password)
+      const session = await getMyAccount()
+      if (!session.isAdmin) {
+        setError('У этого аккаунта пока нет галочки администратора.')
+        return
+      }
       setPassword('')
       const loaded = await loadQueue('pending')
       if (loaded) toast.success('Вход выполнен')
@@ -156,7 +171,7 @@ function AdminPage() {
   }
 
   async function onChangeContent(value: string) {
-    if (value !== 'homework' && value !== 'news' && value !== 'updates') return
+    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users') return
     setActiveContent(value)
     await loadQueue(activeList, value)
   }
@@ -401,6 +416,22 @@ function AdminPage() {
     }
   }
 
+  async function onToggleVerification(item: AdminAccount) {
+    const nextVerified = !item.is_verified
+    const action = nextVerified ? 'выдать галочку и права администратора' : 'снять галочку и права администратора'
+    if (!window.confirm(`Ты действительно хочешь ${action} у @${item.username}?`)) return
+    setBusyId(item.id)
+    try {
+      const updated = await setAccountVerified(item.id, nextVerified)
+      setAccounts((current) => current.map((entry) => entry.id === item.id ? updated : entry))
+      toast.success(nextVerified ? 'Галочка выдана. Пользователь стал администратором.' : 'Галочка и права администратора сняты.')
+    } catch (verifyError) {
+      toast.error(verifyError instanceof Error ? verifyError.message : 'Не удалось изменить статус аккаунта')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   function onLogout() {
     clearAdminSession()
     setSignedIn(false)
@@ -414,14 +445,18 @@ function AdminPage() {
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeContent === 'updates'
-    ? 'История обновлений сайта'
-    : activeContent === 'news'
+  const pageTitle = activeContent === 'users'
+    ? 'Управление аккаунтами'
+    : activeContent === 'updates'
+      ? 'История обновлений сайта'
+      : activeContent === 'news'
       ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
       : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
-  const currentCount = activeContent === 'updates'
-    ? siteUpdates.length
-    : activeContent === 'news' ? newsItems.length : items.length
+  const currentCount = activeContent === 'users'
+    ? accounts.length
+    : activeContent === 'updates'
+      ? siteUpdates.length
+      : activeContent === 'news' ? newsItems.length : items.length
 
   return (
     <div className="paper flex min-h-screen flex-col">
@@ -458,12 +493,12 @@ function AdminPage() {
               </div>
               <div className="min-w-0">
                 <h2 className="text-lg font-bold sm:text-xl">Вход администратора</h2>
-                <p className="text-sm text-muted-foreground">Используй выданный администратору аккаунт.</p>
+                <p className="text-sm text-muted-foreground">Войди по никнейму и паролю аккаунта с галочкой.</p>
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Электронная почта</Label>
-              <Input id="admin-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+              <Label htmlFor="admin-username">Никнейм</Label>
+              <Input id="admin-username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-password">Пароль</Label>
@@ -478,7 +513,7 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-3 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-4 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
                 <TabsTrigger value="homework" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <BookOpen className="size-4" />
                   <span className="sm:hidden">ДЗ</span>
@@ -490,12 +525,72 @@ function AdminPage() {
                 </TabsTrigger>
                 <TabsTrigger value="updates" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <History className="size-4" />
-                  <span>Обновления</span>
+                  <span className="sm:hidden">Обновления</span>
+                  <span className="hidden sm:inline">Обновления</span>
+                </TabsTrigger>
+                <TabsTrigger value="users" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
+                  <Users className="size-4" />
+                  <span>Аккаунты</span>
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
-            {activeContent === 'updates' ? (
+            {activeContent === 'users' ? (
+              <section className="mt-5 space-y-4">
+                <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center gap-2">
+                    <BadgeCheck className="size-5 fill-sky-500 text-white" />
+                    <h2 className="text-xl font-bold">Подтверждённые аккаунты</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Выдача синей галочки автоматически делает пользователя администратором и открывает доступ к панели.
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Главный администратор защищён от снятия галочки.
+                  </p>
+                </div>
+                {accounts.length === 0 ? (
+                  <div className="rounded-xl border border-dashed bg-card/70 p-6 text-center text-sm text-muted-foreground">
+                    Аккаунтов пока нет.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {accounts.map((item) => (
+                      <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {item.avatar_url ? (
+                            <img src={item.avatar_url} alt="" className="size-11 shrink-0 rounded-full border object-cover" />
+                          ) : (
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-extrabold text-primary">
+                              {item.display_name.charAt(0).toLocaleUpperCase('ru-RU')}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-1 break-words font-bold">
+                              {item.display_name}
+                              {item.is_verified && <BadgeCheck className="size-4 fill-sky-500 text-white" />}
+                              {item.is_owner && <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">Владелец</span>}
+                            </p>
+                            <p className="break-all text-xs text-muted-foreground">@{item.username}</p>
+                            <p className="mt-1 text-[11px] text-muted-foreground">{item.is_admin ? 'Администратор' : 'Обычный аккаунт'}</p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={item.is_verified ? 'outline' : 'default'}
+                          onClick={() => void onToggleVerification(item)}
+                          disabled={busyId === item.id || item.is_owner}
+                        >
+                          <BadgeCheck className="size-4" />
+                          {item.is_owner ? 'Главный администратор' : item.is_verified ? 'Снять галочку' : 'Выдать галочку'}
+                        </Button>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ) : activeContent === 'updates' ? (
               <section className="mt-5 space-y-5">
                 <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2">
