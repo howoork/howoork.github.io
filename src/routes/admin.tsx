@@ -138,7 +138,7 @@ function AdminPage() {
         const response = await fetch(url + '/rest/v1/homework_error_reports?select=id,subject,task,message,status,created_at,user_profiles(username,display_name)&order=created_at.desc&limit=100', { headers: { apikey: key, Authorization: 'Bearer ' + token } })
         if (!response.ok) throw new Error('Не удалось загрузить сообщения об ошибках')
         setErrorReports(await response.json() as HomeworkErrorReport[])
-      } else if (content === 'users') {
+      } else {
         const queue = await getAdminQueue(list)
         setItems(queue)
       }
