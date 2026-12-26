@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BadgeCheck, Camera, Check, KeyRound, LogOut, Save, ShieldCheck, UserRound } from 'lucide-react'
+import { BadgeCheck, Camera, Check, KeyRound, LogOut, Save, ShieldCheck, Sparkles, Trophy, UserRound } from 'lucide-react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -18,6 +18,7 @@ import {
   uploadProfileAvatar,
   type AccountProfile,
 } from '@/lib/accounts'
+import { getAchievementStats, achievementStats, type AchievementStats } from '@/lib/gamification'
 
 export const Route = createFileRoute('/account')({
   head: () => ({ meta: [{ title: 'Аккаунт — 5 «В»' }] }),
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/account')({
 
 function AccountPage() {
   const [profile, setProfile] = useState<AccountProfile | null>(null)
+  const [achievements, setAchievements] = useState<AchievementStats>(achievementStats(0))
   const [isAdmin, setIsAdmin] = useState(false)
   const [checking, setChecking] = useState(true)
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -51,6 +53,7 @@ function AccountPage() {
         setIsAdmin(admin)
         setDisplayName(current.display_name)
         setBio(current.bio)
+        setAchievements(await getAchievementStats(current.id))
       })
       .catch((loadError) => {
         toast.error(loadError instanceof Error ? loadError.message : 'Не удалось загрузить аккаунт')
@@ -71,6 +74,7 @@ function AccountPage() {
       setIsAdmin(session.isAdmin)
       setDisplayName(session.profile.display_name)
       setBio(session.profile.bio)
+      setAchievements(await getAchievementStats(session.profile.id))
       setPassword('')
       toast.success(mode === 'register' ? 'Аккаунт создан!' : 'Ты вошёл в аккаунт')
     } catch (authError) {
@@ -125,6 +129,7 @@ function AccountPage() {
   function onLogout() {
     signOutAccount()
     setProfile(null)
+    setAchievements(achievementStats(0))
     setIsAdmin(false)
     setPassword('')
     setMode('login')
@@ -202,6 +207,24 @@ function AccountPage() {
                 <input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={savingAvatar} onChange={(event) => { void onAvatarChange(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} />
                 <p className="mt-1 text-xs text-muted-foreground">JPG, PNG или WEBP · до 2 МБ.</p>
               </div>
+            </section>
+
+            <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-muted-foreground"><Trophy className="size-4 text-amber-500" /> Игровой прогресс</p>
+                  <h3 className="mt-1 text-2xl font-extrabold">{achievements.xp} XP · уровень {achievements.level}</h3>
+                  <p className="text-sm text-muted-foreground">{achievements.title}</p>
+                </div>
+                <span className="text-4xl" aria-hidden>{achievements.badge}</span>
+              </div>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, achievements.completed / achievements.nextAt * 100)}%` }} /></div>
+              <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Следующая награда — на {achievements.nextAt} галочках.</p>
+              <div className="mt-3 rounded-xl bg-muted/50 p-3 text-sm">
+                <p className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> Как получать опыт</p>
+                <p className="mt-1 text-muted-foreground">Открой раздел «Домашнее задание», войди в аккаунт и ставь галочку «сделал» у выполненных заданий. За каждое начисляется 10 XP. Снятие галочки убирает эти очки.</p>
+              </div>
+              <Button asChild size="sm" variant="outline" className="mt-3"><Link to="/profile/$username" params={{ username: profile.username }}>Посмотреть бейдж в профиле</Link></Button>
             </section>
 
             <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
