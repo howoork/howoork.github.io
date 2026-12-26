@@ -12,7 +12,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'
 import { getProfileActivity, getPublicProfile } from '@/lib/accounts'
-import { getAchievementStats } from '@/lib/gamification'
+import { achievementStats, getAchievementStats } from '@/lib/gamification'
 
 export const Route = createFileRoute('/profile/$username')({
   loader: async ({ params }) => {
@@ -29,7 +29,7 @@ export const Route = createFileRoute('/profile/$username')({
       return {
         profile,
         activity: { homework: [], comments: [], reactions: [], isOwner: false },
-        achievements: { completed: 0, xp: 0, level: 0, title: 'Начинающий', nextAt: 1, badge: '🌱' },
+        achievements: achievementStats(0),
         activityError: true,
       }
     }
@@ -125,8 +125,8 @@ function PublicProfilePage() {
               <div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Уровень {achievements.level}</p><p className="text-lg font-extrabold">{achievements.xp} XP · {achievements.title}</p></div>
               <span className="text-3xl" aria-hidden>{achievements.badge}</span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, achievements.completed / achievements.nextAt * 100)}%` }} /></div>
-            <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. За каждую галочку начисляется 10 XP. Следующая награда — на {achievements.nextAt} выполненных заданиях.</p>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${achievements.progress}%` }} /></div>
+            <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Галочка за ДЗ — 5 XP; предложение ДЗ — 10 XP; предложение новости — 10 XP. Следующий бейдж — на {achievements.nextAt} XP.</p>
           </div>
           {profile.bio ? (
             <p className="mt-6 whitespace-pre-wrap break-words leading-relaxed">{profile.bio}</p>
