@@ -126,7 +126,7 @@ function PublicProfilePage() {
               <span className="text-3xl" aria-hidden>{achievements.badge}</span>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${achievements.progress}%` }} /></div>
-            <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Галочка за ДЗ — 5 XP; предложение ДЗ — 10 XP; предложение новости — 10 XP. Следующий бейдж — на {achievements.nextAt} XP.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Галочка за ДЗ — 5 XP; предложение ДЗ — 10 XP; предложение новости — 10 XP. {achievements.level >= 5 ? 'Максимальный уровень достигнут.' : `Следующий бейдж — на ${achievements.nextAt} XP.`}</p>
           </div>
           {profile.bio ? (
             <p className="mt-6 whitespace-pre-wrap break-words leading-relaxed">{profile.bio}</p>
