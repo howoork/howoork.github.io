@@ -11,6 +11,8 @@ export type HomeworkItem = {
   subject: string
   /** Present only for submissions reviewed and published by an administrator. */
   authorName?: string
+  authorUsername?: string
+  authorIsVerified?: boolean
   source?: 'student'
   /** ISO date (YYYY-MM-DD), or null when the cell could not be read as a date. */
   date: string | null
