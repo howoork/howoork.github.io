@@ -303,6 +303,26 @@ Deno.serve(async (request) => {
       return json({ ok: true, profile, isAdmin: await isAdministrator(userId) })
     }
 
+    if (action === 'reset-password') {
+      const authorization = await requireAdministrator(request)
+      if ('error' in authorization) return authorization.error
+      const userId = typeof body.userId === 'string' ? body.userId : ''
+      if (!/^[0-9a-f-]{36}$/i.test(userId) || !validPassword(body.password)) {
+        return json({ message: 'Новый пароль должен содержать от 8 до 72 символов.' }, 400)
+      }
+      const profile = await getProfile(userId)
+      if (!profile) return json({ message: 'Профиль не найден.' }, 404)
+      if (profile.is_owner && authorization.user.id !== userId) {
+        return json({ message: 'Пароль главного администратора может менять только он сам.' }, 403)
+      }
+      const { error } = await admin.auth.admin.updateUserById(userId, { password: body.password })
+      if (error) {
+        console.error('Unable to reset account password', error.message)
+        return json({ message: 'Не удалось изменить пароль пользователя.' }, 500)
+      }
+      return json({ ok: true })
+    }
+
     return json({ message: 'Неизвестное действие.' }, 400)
   } catch (error) {
     console.error('accounts failed', error instanceof Error ? error.message : error)
