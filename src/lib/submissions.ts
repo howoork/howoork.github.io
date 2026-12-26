@@ -196,6 +196,7 @@ export function saveAccountSession(input: {
     is_verified: input.profile.is_verified,
     is_owner: input.profile.is_owner,
   })
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('site-account-changed'))
 }
 
 export function hasAccountSession(): boolean {
@@ -244,7 +245,10 @@ export function updateCachedAccount(values: {
 }
 
 export function clearAdminSession(): void {
-  if (typeof window !== 'undefined') localStorage.removeItem(ADMIN_SESSION_KEY)
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(ADMIN_SESSION_KEY)
+    window.dispatchEvent(new Event('site-account-changed'))
+  }
 }
 
 async function getValidAdminSession(): Promise<AdminSession> {
