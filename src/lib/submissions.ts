@@ -230,6 +230,19 @@ export function hasAdminSession(): boolean {
   return session !== null && session.is_admin !== false
 }
 
+export function updateCachedAccount(values: {
+  username?: string
+  display_name?: string
+  avatar_url?: string | null
+  is_verified?: boolean
+  is_owner?: boolean
+  is_admin?: boolean
+}): void {
+  const session = readAdminSession()
+  if (!session) return
+  saveAdminSession({ ...session, ...values })
+}
+
 export function clearAdminSession(): void {
   if (typeof window !== 'undefined') localStorage.removeItem(ADMIN_SESSION_KEY)
 }
