@@ -58,10 +58,10 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 }
 
-function apiHeaders(accessToken?: string): HeadersInit {
+function apiHeaders(accessToken = SUPABASE_ANON_KEY): HeadersInit {
   return {
     apikey: SUPABASE_ANON_KEY,
-    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   }
 }
