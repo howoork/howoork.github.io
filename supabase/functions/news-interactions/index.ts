@@ -1,6 +1,9 @@
 import { getServerKey, getServiceClient, json, sha256, corsHeaders } from '../_shared/http.ts'
 
 const ALLOWED_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'] as const
+
+type NewsReaction = (typeof ALLOWED_REACTIONS)[number]
+
 function validNewsKey(value: unknown): value is string {
   return typeof value === 'string' &&
     value.length > 0 &&
@@ -12,15 +15,31 @@ function validVisitorToken(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value)
 }
 
-async function getSnapshot(admin: ReturnType<typeof getServiceClient>, newsKey: string, visitorHash: string) {
+async function currentUser(admin: ReturnType<typeof getServiceClient>, request: Request) {
+  const authorization = request.headers.get('Authorization') ?? ''
+  if (!authorization.toLowerCase().startsWith('bearer ')) return null
+  const accessToken = authorization.slice(7).trim()
+  if (!accessToken) return null
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (anonKey && accessToken === anonKey) return null
+  const { data, error } = await admin.auth.getUser(accessToken)
+  return error ? null : data.user
+}
+
+async function getSnapshot(
+  admin: ReturnType<typeof getServiceClient>,
+  newsKey: string,
+  identityHash: string,
+  userId: string | null,
+) {
   const [reactionResult, commentResult] = await Promise.all([
     admin
       .from('news_reactions')
-      .select('reaction, visitor_hash')
+      .select('reaction, visitor_hash, user_id')
       .eq('news_key', newsKey),
     admin
       .from('news_comments')
-      .select('id, author_name, body, created_at')
+      .select('id, author_name, body, created_at, user_id')
       .eq('news_key', newsKey)
       .order('created_at', { ascending: true })
       .limit(50),
@@ -31,7 +50,7 @@ async function getSnapshot(admin: ReturnType<typeof getServiceClient>, newsKey: 
     throw new Error('Не удалось загрузить реакции и комментарии')
   }
 
-  const counts: Record<(typeof ALLOWED_REACTIONS)[number], number> = {
+  const counts: Record<NewsReaction, number> = {
     '👍': 0,
     '❤️': 0,
     '😂': 0,
@@ -40,30 +59,64 @@ async function getSnapshot(admin: ReturnType<typeof getServiceClient>, newsKey: 
     '🔥': 0,
   }
   for (const row of reactionResult.data ?? []) {
-    if (ALLOWED_REACTIONS.includes(row.reaction)) counts[row.reaction as (typeof ALLOWED_REACTIONS)[number]] += 1
+    if (ALLOWED_REACTIONS.includes(row.reaction)) counts[row.reaction as NewsReaction] += 1
   }
 
-  const ownReaction = (reactionResult.data ?? []).find((row) => row.visitor_hash === visitorHash)?.reaction
+  const ownReaction = (reactionResult.data ?? []).find((row) =>
+    userId ? row.user_id === userId : row.visitor_hash === identityHash
+  )?.reaction
+
+  const userIds = Array.from(new Set(
+    (commentResult.data ?? [])
+      .map((comment) => comment.user_id)
+      .filter((id): id is string => typeof id === 'string'),
+  ))
+  const profileMap = new Map<string, {
+    username: string
+    display_name: string
+    avatar_url: string | null
+    is_verified: boolean
+  }>()
+  if (userIds.length > 0) {
+    const { data: profiles, error: profilesError } = await admin
+      .from('user_profiles')
+      .select('id, username, display_name, avatar_url, is_verified')
+      .in('id', userIds)
+    if (profilesError) {
+      console.error('Unable to load comment author profiles', profilesError.message)
+    } else {
+      for (const profile of profiles ?? []) profileMap.set(profile.id, profile)
+    }
+  }
+
+  const comments = (commentResult.data ?? []).map((comment) => {
+    const profile = comment.user_id ? profileMap.get(comment.user_id) : null
+    return {
+      ...comment,
+      username: profile?.username ?? null,
+      display_name: profile?.display_name ?? null,
+      avatar_url: profile?.avatar_url ?? null,
+      is_verified: profile?.is_verified ?? false,
+    }
+  })
+
   return {
     newsKey,
     counts,
     myReaction: ALLOWED_REACTIONS.includes(ownReaction) ? ownReaction : null,
-    comments: commentResult.data ?? [],
+    comments,
   }
 }
 
 async function isAdministrator(admin: ReturnType<typeof getServiceClient>, request: Request): Promise<boolean> {
-  const authorization = request.headers.get('Authorization') ?? ''
-  const accessToken = authorization.replace(/^Bearer\s+/i, '').trim()
-  if (!accessToken || accessToken === authorization) return false
-  const { data: authData, error: authError } = await admin.auth.getUser(accessToken)
-  if (authError || !authData.user) return false
-  const { data: adminRow, error: adminError } = await admin
+  const user = await currentUser(admin, request)
+  if (!user) return false
+  const { data, error } = await admin
     .from('homework_admins')
     .select('user_id')
-    .eq('user_id', authData.user.id)
+    .eq('user_id', user.id)
     .maybeSingle()
-  return !adminError && Boolean(adminRow)
+  return !error && Boolean(data)
 }
 
 async function checkCommentRateLimit(admin: ReturnType<typeof getServiceClient>, request: Request): Promise<boolean | null> {
@@ -101,18 +154,25 @@ Deno.serve(async (request) => {
     if (!validNewsKey(newsKey)) return json({ message: 'Неверная новость' }, 400)
 
     const admin = getServiceClient()
+    const user = await currentUser(admin, request)
     const visitorToken = validVisitorToken(body.visitorToken) ? body.visitorToken : null
-    const visitorHash = visitorToken ? await sha256(`${visitorToken}:${getServerKey()}`) : ''
+    if (!visitorToken && !user) {
+      return json({ message: 'Не удалось определить браузер. Обнови страницу.' }, 400)
+    }
+
+    const identityHash = user
+      ? await sha256(`account:${user.id}:${getServerKey()}`)
+      : visitorToken
+        ? await sha256(`${visitorToken}:${getServerKey()}`)
+        : ''
 
     if (action === 'list') {
-      if (!visitorToken) return json({ message: 'Не удалось определить браузер. Обнови страницу.' }, 400)
-      return json({ snapshot: await getSnapshot(admin, newsKey, visitorHash) })
+      return json({ snapshot: await getSnapshot(admin, newsKey, identityHash, user?.id ?? null) })
     }
 
     if (action === 'react') {
-      if (!visitorToken) return json({ message: 'Не удалось определить браузер. Обнови страницу.' }, 400)
       const reaction = body.reaction
-      if (reaction !== null && !ALLOWED_REACTIONS.includes(reaction as (typeof ALLOWED_REACTIONS)[number])) {
+      if (reaction !== null && !ALLOWED_REACTIONS.includes(reaction as NewsReaction)) {
         return json({ message: 'Неизвестная реакция' }, 400)
       }
 
@@ -121,26 +181,46 @@ Deno.serve(async (request) => {
           .from('news_reactions')
           .delete()
           .eq('news_key', newsKey)
-          .eq('visitor_hash', visitorHash)
+          .eq('visitor_hash', identityHash)
         if (error) throw error
       } else {
         const { error } = await admin
           .from('news_reactions')
           .upsert(
-            { news_key: newsKey, visitor_hash: visitorHash, reaction },
+            {
+              news_key: newsKey,
+              visitor_hash: identityHash,
+              user_id: user?.id ?? null,
+              reaction,
+            },
             { onConflict: 'news_key,visitor_hash' },
           )
         if (error) throw error
       }
-      return json({ snapshot: await getSnapshot(admin, newsKey, visitorHash) })
+      return json({ snapshot: await getSnapshot(admin, newsKey, identityHash, user?.id ?? null) })
     }
 
     if (action === 'comment') {
-      if (!visitorToken) return json({ message: 'Не удалось определить браузер. Обнови страницу.' }, 400)
-      const authorName = typeof body.authorName === 'string' ? body.authorName.trim() : ''
       const comment = typeof body.body === 'string' ? body.body.trim() : ''
-      if (!authorName || authorName.length > 60) return json({ message: 'Имя должно содержать от 1 до 60 символов' }, 400)
-      if (!comment || comment.length > 800) return json({ message: 'Комментарий должен содержать от 1 до 800 символов' }, 400)
+      if (!comment || comment.length > 800) {
+        return json({ message: 'Комментарий должен содержать от 1 до 800 символов' }, 400)
+      }
+
+      let authorName = typeof body.authorName === 'string' ? body.authorName.trim() : ''
+      if (user) {
+        const { data: profile, error: profileError } = await admin
+          .from('user_profiles')
+          .select('display_name')
+          .eq('id', user.id)
+          .maybeSingle()
+        if (profileError || !profile?.display_name) {
+          return json({ message: 'Не удалось загрузить профиль для комментария.' }, 400)
+        }
+        authorName = profile.display_name
+      }
+      if (!authorName || authorName.length > 60) {
+        return json({ message: 'Имя должно содержать от 1 до 60 символов' }, 400)
+      }
 
       const rateLimit = await checkCommentRateLimit(admin, request)
       if (rateLimit === null) return json({ message: 'Не удалось проверить частоту комментариев. Попробуй позже.' }, 503)
@@ -150,12 +230,13 @@ Deno.serve(async (request) => {
         news_key: newsKey,
         author_name: authorName,
         body: comment,
+        user_id: user?.id ?? null,
       })
       if (error) {
         console.error('Unable to create news comment', error.message)
         return json({ message: 'Не удалось сохранить комментарий' }, 500)
       }
-      return json({ snapshot: await getSnapshot(admin, newsKey, visitorHash) }, 201)
+      return json({ snapshot: await getSnapshot(admin, newsKey, identityHash, user?.id ?? null) }, 201)
     }
 
     if (action === 'delete-comment') {
@@ -173,7 +254,7 @@ Deno.serve(async (request) => {
         .maybeSingle()
       if (error) throw error
       if (!data) return json({ message: 'Комментарий уже удалён или не найден' }, 404)
-      return json({ snapshot: await getSnapshot(admin, newsKey, visitorHash) })
+      return json({ snapshot: await getSnapshot(admin, newsKey, identityHash, user?.id ?? null) })
     }
 
     return json({ message: 'Неизвестное действие' }, 400)
