@@ -58,10 +58,10 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 }
 
-function apiHeaders(accessToken = SUPABASE_ANON_KEY): HeadersInit {
+function apiHeaders(accessToken?: string): HeadersInit {
   return {
     apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${accessToken}`,
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     'Content-Type': 'application/json',
   }
 }
@@ -131,7 +131,7 @@ export async function submitHomework(input: {
     throw new Error('Отправка пока не настроена. Администратору нужно подключить Supabase.')
   }
 
-  const accessToken = hasAccountSession() ? await getAdminAccessToken() : SUPABASE_ANON_KEY
+  const accessToken = hasAccountSession() ? await getAdminAccessToken() : undefined
   const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-homework`, {
     method: 'POST',
     headers: apiHeaders(accessToken),
