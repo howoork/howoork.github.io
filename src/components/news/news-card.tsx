@@ -312,7 +312,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
         </button>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-          <div className="flex w-fit min-w-0 max-w-full flex-wrap items-center gap-2">
+          <div className="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto">
             {(reactionsExpanded ? NEWS_REACTIONS : NEWS_REACTIONS.slice(0, 2)).map((reaction) => {
               const selected = snapshot?.myReaction === reaction
               const count = snapshot?.counts[reaction] ?? 0
