@@ -116,6 +116,7 @@ export async function getMyAccount(): Promise<{ profile: AccountProfile; isAdmin
 
 export async function getPublicProfile(username: string): Promise<AccountProfile | null> {
   if (!isSupabaseConfigured()) return null
+  if (!/^[\\p{L}\\p{N}_.-]{3,24}$/u.test(username)) return null
   const query = new URLSearchParams({
     select: 'id,username,display_name,bio,avatar_url,is_verified,is_owner,created_at',
     username: `eq.${username.toLowerCase()}`,
