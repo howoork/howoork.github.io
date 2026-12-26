@@ -255,6 +255,62 @@ Deno.serve(async (request) => {
       return await createAccountResponse(profile.id, session)
     }
 
+    if (action === 'profile-activity') {
+      const identity = normalizeUsername(body.username)
+      if (!identity) return json({ message: 'Неверный никнейм профиля.' }, 400)
+
+      const { data: targetProfile, error: targetError } = await admin
+        .from('user_profiles')
+        .select('id')
+        .eq('username', identity.username)
+        .maybeSingle()
+      if (targetError) throw targetError
+      if (!targetProfile) return json({ message: 'Профиль не найден.' }, 404)
+
+      const viewer = await currentUser(request)
+      const isOwner = viewer?.id === targetProfile.id
+      let homeworkQuery = admin
+        .from('homework_submissions')
+        .select('id, author_name, subject, task, due_date, status, created_at')
+        .eq('user_id', targetProfile.id)
+      if (!isOwner) homeworkQuery = homeworkQuery.eq('status', 'approved')
+
+      const [homeworkResult, commentsResult, reactionsResult] = await Promise.all([
+        homeworkQuery.order('created_at', { ascending: false }).limit(100),
+        admin
+          .from('news_comments')
+          .select('id, news_key, body, created_at')
+          .eq('user_id', targetProfile.id)
+          .order('created_at', { ascending: false })
+          .limit(100),
+        admin
+          .from('news_reactions')
+          .select('id, news_key, reaction, created_at')
+          .eq('user_id', targetProfile.id)
+          .order('created_at', { ascending: false })
+          .limit(100),
+      ])
+
+      if (homeworkResult.error || commentsResult.error || reactionsResult.error) {
+        console.error(
+          'Unable to load profile activity',
+          homeworkResult.error?.message,
+          commentsResult.error?.message,
+          reactionsResult.error?.message,
+        )
+        throw new Error('Не удалось загрузить историю активности профиля.')
+      }
+
+      return json({
+        activity: {
+          homework: homeworkResult.data ?? [],
+          comments: commentsResult.data ?? [],
+          reactions: reactionsResult.data ?? [],
+          isOwner,
+        },
+      })
+    }
+
     if (action === 'me') {
       const user = await currentUser(request)
       if (!user) return json({ message: 'Сессия истекла. Войди снова.' }, 401)
