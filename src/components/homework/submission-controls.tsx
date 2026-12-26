@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BadgeCheck, Clock3, Plus, Send, ShieldCheck } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { getSignedInAccount } from '@/lib/accounts'
 import {
   createTrackingToken,
   getTrackedSubmissions,
@@ -49,7 +51,7 @@ function dateLabel(date: string): string {
 export function SubmissionControls({ subjects, today }: { subjects: string[]; today: string }) {
   const [formOpen, setFormOpen] = useState(false)
   const [trackingOpen, setTrackingOpen] = useState(false)
-  const [authorName, setAuthorName] = useState('')
+  const [account, setAccount] = useState(() => getSignedInAccount())
   const [selectedSubject, setSelectedSubject] = useState(subjects[0] ?? '')
   const [customSubject, setCustomSubject] = useState('')
   const [dueDate, setDueDate] = useState('')
@@ -70,6 +72,12 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
     setTracked(saved)
     if (subjects.length && !selectedSubject) setSelectedSubject(subjects[0])
   }, [subjects, selectedSubject])
+
+  useEffect(() => {
+    const refreshAccount = () => setAccount(getSignedInAccount())
+    window.addEventListener('site-account-changed', refreshAccount)
+    return () => window.removeEventListener('site-account-changed', refreshAccount)
+  }, [])
 
   async function refreshStatuses() {
     const saved = readTrackedSubmissions()
@@ -103,11 +111,18 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!authorName.trim() || !subject || !dueDate || !task.trim()) {
+    const currentAccount = getSignedInAccount()
+    if (!currentAccount) {
+      setAccount(null)
+      toast.error('Чтобы предложить домашнее задание, войди или создай аккаунт.')
+      return
+    }
+    setAccount(currentAccount)
+    if (!subject || !dueDate || !task.trim()) {
       toast.error('Заполни все поля формы')
       return
     }
-    if (authorName.trim().length > 60 || subject.length > 60 || task.trim().length > 2000) {
+    if (subject.length > 60 || task.trim().length > 2000) {
       toast.error('Проверь длину введённых данных')
       return
     }
@@ -116,7 +131,6 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
     const trackingToken = createTrackingToken()
     try {
       const result = await submitHomework({
-        authorName: authorName.trim(),
         subject,
         task: task.trim(),
         dueDate,
@@ -137,7 +151,6 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
       } catch {
         toast.success('Задание отправлено, но браузер не сохранил историю отправки')
       }
-      setAuthorName('')
       setTask('')
       setCustomSubject('')
       setDueDate('')
@@ -152,7 +165,13 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (open) setAccount(getSignedInAccount())
+          setFormOpen(open)
+        }}
+      >
         <DialogTrigger asChild>
           <Button variant="outline" className="bg-card">
             <Plus />
@@ -163,21 +182,35 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
           <DialogHeader>
             <DialogTitle>Предложить домашнее задание</DialogTitle>
             <DialogDescription>
-              После отправки задание появится на сайте только после проверки администратором.
+              Предлагать домашнее задание могут только пользователи с аккаунтом. Каждое отправленное задание будет связано с твоим профилем.
             </DialogDescription>
           </DialogHeader>
+          {!account ? (
+            <div className="space-y-4 rounded-xl border border-dashed p-5 text-center">
+              <div>
+                <p className="font-bold">Сначала войди в аккаунт</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Аккаунт нужен, чтобы автор задания отображался в профиле и ты мог видеть всю свою активность.
+                </p>
+              </div>
+              <Button asChild className="w-full">
+                <Link to="/account">Войти или зарегистрироваться</Link>
+              </Button>
+            </div>
+          ) : (
           <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="submission-author">Твоё имя</Label>
-              <Input
-                id="submission-author"
-                value={authorName}
-                onChange={(event) => setAuthorName(event.target.value)}
-                maxLength={60}
-                autoComplete="name"
-                placeholder="Например, Константин"
-                required
-              />
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/40 p-3">
+              {account.avatar_url ? (
+                <img src={account.avatar_url} alt="" className="size-9 rounded-full object-cover" />
+              ) : (
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
+                  {account.display_name.charAt(0).toLocaleUpperCase('ru-RU')}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Отправляешь как {account.display_name}</p>
+                <p className="text-xs text-muted-foreground">@{account.username}</p>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="submission-subject">Предмет</Label>
@@ -250,6 +283,7 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
               {sending ? 'Отправляем…' : 'Отправить на проверку'}
             </Button>
           </form>
+          )}
         </DialogContent>
       </Dialog>
 
