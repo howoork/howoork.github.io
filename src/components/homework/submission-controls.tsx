@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getSignedInAccount } from '@/lib/accounts'
+import { notifyXpUpdated } from '@/lib/gamification'
 import {
   createTrackingToken,
   getTrackedSubmissions,
@@ -137,6 +138,7 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
         trackingToken,
         website,
       })
+      notifyXpUpdated()
       try {
         const saved = saveTrackedSubmission({
           id: result.id,
@@ -182,7 +184,7 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
           <DialogHeader>
             <DialogTitle>Предложить домашнее задание</DialogTitle>
             <DialogDescription>
-              Предлагать домашнее задание могут только пользователи с аккаунтом. Каждое отправленное задание будет связано с твоим профилем.
+              Предлагать домашнее задание могут только пользователи с аккаунтом. Каждое отправленное задание будет связано с твоим профилем и принесёт +10 XP.
             </DialogDescription>
           </DialogHeader>
           {!account ? (
