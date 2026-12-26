@@ -96,9 +96,10 @@ export async function submitHomework(input: {
     throw new Error('Отправка пока не настроена. Администратору нужно подключить Supabase.')
   }
 
+  const accessToken = hasAccountSession() ? await getAdminAccessToken() : SUPABASE_ANON_KEY
   const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-homework`, {
     method: 'POST',
-    headers: apiHeaders(),
+    headers: apiHeaders(accessToken),
     body: JSON.stringify(input),
   })
   if (!response.ok) throw await readError(response, 'Не получилось отправить задание')
