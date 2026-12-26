@@ -50,14 +50,14 @@ export async function recordHomeworkCompletion(homeworkKey: string, completed: b
 
 export async function getAchievementStats(userId: string): Promise<AchievementStats> {
   if (!isSupabaseConfigured()) return achievementStats(0)
-  const query = new URLSearchParams({ select: 'homework_key', user_id: `eq.${userId}` })
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/homework_completion_events?${query}`, {
+  const query = new URLSearchParams({ select: 'completed', user_id: `eq.${userId}` })
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/homework_completion_totals?${query}`, {
     headers: headers(),
     cache: 'no-store',
   })
   if (!response.ok) throw await parseError(response, 'Не удалось загрузить достижения')
-  const rows = await response.json() as Array<{ homework_key: string }>
-  return achievementStats(rows.length)
+  const rows = await response.json() as Array<{ completed: number }>
+  return achievementStats(rows[0]?.completed ?? 0)
 }
 
 export async function submitHomeworkErrorReport(input: {
