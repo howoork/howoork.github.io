@@ -4,6 +4,7 @@ import {
   isSupabaseConfigured,
   type SubmissionStatus,
   getAdminAccessToken,
+  hasAccountSession,
 } from '@/lib/submissions'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
@@ -197,9 +198,10 @@ export async function submitNews(input: {
   imageUrl?: string
 }): Promise<{ id: string }> {
   if (!isSupabaseConfigured()) throw new Error('Отправка новостей пока не настроена')
+  const accessToken = hasAccountSession() ? await getAdminAccessToken() : SUPABASE_ANON_KEY
   const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-news`, {
     method: 'POST',
-    headers: headers(),
+    headers: headers(accessToken),
     body: JSON.stringify(input),
   })
   if (!response.ok) throw await responseError(response, 'Не получилось отправить новость')
