@@ -2,6 +2,7 @@ import {
   clearAdminSession,
   getAdminAccessToken,
   getCachedAccount,
+  hasAccountSession,
   isSupabaseConfigured,
   saveAccountSession,
   updateCachedAccount,
@@ -140,12 +141,23 @@ export async function getMyAccount(): Promise<{ profile: AccountProfile; isAdmin
 }
 
 export async function getProfileActivity(username: string): Promise<ProfileActivity> {
-  const accessToken = hasAccountSession() ? await getAdminAccessToken() : SUPABASE_ANON_KEY
+  // Activity is public, so an expired local session must not prevent the
+  // public part of the profile history from loading.
+  let accessToken = SUPABASE_ANON_KEY
+  if (hasAccountSession()) {
+    try {
+      accessToken = await getAdminAccessToken()
+    } catch {
+      accessToken = SUPABASE_ANON_KEY
+    }
+  }
+
   const result = await accountsRequest<{ activity: ProfileActivity }>(
     'profile-activity',
     { username },
     accessToken,
   )
+  if (!result.activity) throw new Error('Сервер не вернул историю активности.')
   return result.activity
 }
 
