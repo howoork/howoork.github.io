@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
 import {
   AlertTriangle,
   CalendarHeart,
@@ -17,6 +18,7 @@ import {
   Trophy,
   Bus,
   Users,
+  BadgeCheck,
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -31,7 +33,7 @@ import {
   type NewsInteractionSnapshot,
   type NewsReaction,
 } from '@/lib/news-interactions'
-import { hasAdminSession } from '@/lib/submissions'
+import { getSignedInAccount, hasAdminSession } from '@/lib/accounts'
 import { capitalize } from '@/components/homework/subjects'
 import { cn } from '@/lib/utils'
 
@@ -120,7 +122,14 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
   const [reacting, setReacting] = useState(false)
   const [reactionsExpanded, setReactionsExpanded] = useState(false)
   const [textExpanded, setTextExpanded] = useState(false)
+  const [account, setAccount] = useState(() => getSignedInAccount())
   const isAdmin = hasAdminSession()
+
+  useEffect(() => {
+    const refreshAccount = () => setAccount(getSignedInAccount())
+    window.addEventListener('site-account-changed', refreshAccount)
+    return () => window.removeEventListener('site-account-changed', refreshAccount)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -185,17 +194,17 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
     event.preventDefault()
     const author = commentAuthor.trim()
     const body = commentBody.trim()
-    if (!author || !body) {
-      toast.error('Укажи имя и напиши комментарий')
+    if ((!account && !author) || !body) {
+      toast.error(account ? 'Напиши комментарий' : 'Укажи имя и напиши комментарий')
       return
     }
-    if (author.length > 60 || body.length > 800) {
+    if ((!account && author.length > 60) || body.length > 800) {
       toast.error('Имя или комментарий слишком длинные')
       return
     }
     setSendingComment(true)
     try {
-      const next = await submitNewsComment(item.id, author, body)
+      const next = await submitNewsComment(item.id, account?.display_name ?? author, body)
       setSnapshot(next)
       setCommentBody('')
       setInteractionError(false)
@@ -405,14 +414,37 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-extrabold text-primary"
-                            aria-hidden
-                          >
-                            {comment.author_name.trim().charAt(0).toLocaleUpperCase('ru-RU') || '?'}
-                          </span>
+                          {comment.avatar_url ? (
+                            <img
+                              src={comment.avatar_url}
+                              alt=""
+                              className="size-9 shrink-0 rounded-full border object-cover"
+                            />
+                          ) : (
+                            <span
+                              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-extrabold text-primary"
+                              aria-hidden
+                            >
+                              {comment.author_name.trim().charAt(0).toLocaleUpperCase('ru-RU') || '?'}
+                            </span>
+                          )}
                           <div className="min-w-0">
-                            <p className="break-words text-sm font-bold">{comment.author_name}</p>
+                            <p className="flex flex-wrap items-center gap-1 break-words text-sm font-bold">
+                              {comment.username ? (
+                                <Link
+                                  to="/profile/$username"
+                                  params={{ username: comment.username }}
+                                  className="hover:text-primary hover:underline"
+                                >
+                                  {comment.display_name || comment.author_name}
+                                </Link>
+                              ) : (
+                                comment.author_name
+                              )}
+                              {comment.is_verified && (
+                                <BadgeCheck className="size-4 shrink-0 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />
+                              )}
+                            </p>
                             <time className="text-xs text-muted-foreground" dateTime={comment.created_at}>
                               {commentDateFormat.format(new Date(comment.created_at))}
                             </time>
@@ -448,15 +480,36 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
               </div>
 
               <form onSubmit={(event) => void onComment(event)} className="space-y-2">
-                <input
-                  value={commentAuthor}
-                  onChange={(event) => setCommentAuthor(event.target.value)}
-                  maxLength={60}
-                  placeholder="Твоё имя"
-                  aria-label="Твоё имя для комментария"
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  required
-                />
+                {account ? (
+                  <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm">
+                    {account.avatar_url ? (
+                      <img src={account.avatar_url} alt="" className="size-7 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
+                        {account.display_name.charAt(0).toLocaleUpperCase('ru-RU')}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground">Комментируешь как</span>
+                    <Link
+                      to="/profile/$username"
+                      params={{ username: account.username }}
+                      className="font-bold text-foreground hover:text-primary hover:underline"
+                    >
+                      {account.display_name}
+                    </Link>
+                    {account.is_verified && <BadgeCheck className="size-4 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
+                  </div>
+                ) : (
+                  <input
+                    value={commentAuthor}
+                    onChange={(event) => setCommentAuthor(event.target.value)}
+                    maxLength={60}
+                    placeholder="Твоё имя"
+                    aria-label="Твоё имя для комментария"
+                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    required
+                  />
+                )}
                 <textarea
                   value={commentBody}
                   onChange={(event) => setCommentBody(event.target.value)}
@@ -471,7 +524,7 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
                   <span className="text-xs text-muted-foreground">{commentBody.length}/800</span>
                   <button
                     type="submit"
-                    disabled={sendingComment || !commentAuthor.trim() || !commentBody.trim()}
+                    disabled={sendingComment || (!account && !commentAuthor.trim()) || !commentBody.trim()}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="size-4" />
