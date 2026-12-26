@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AppInstall } from '@/components/app-install'
+import { getSignedInAccount } from '@/lib/accounts'
 import {
   Check,
   ChevronDown,
@@ -12,6 +13,8 @@ import {
   Settings2,
   Star,
   Sun,
+  UserRound,
+  BadgeCheck,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -59,6 +62,13 @@ export function SiteTabs() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [menuCollapsed, setMenuCollapsed] = useState(false)
   const [settingsReady, setSettingsReady] = useState(false)
+  const [account, setAccount] = useState(() => getSignedInAccount())
+
+  useEffect(() => {
+    const refreshAccount = () => setAccount(getSignedInAccount())
+    window.addEventListener('site-account-changed', refreshAccount)
+    return () => window.removeEventListener('site-account-changed', refreshAccount)
+  }, [])
 
   // Restore saved preferences after hydration. The old theme key is kept compatible.
   useEffect(() => {
@@ -181,6 +191,21 @@ export function SiteTabs() {
               )}
             </div>
           ))}
+          <Link
+            to="/account"
+            aria-label={account ? `Аккаунт @${account.username}` : 'Войти или зарегистрироваться'}
+            title={account ? `@${account.username}` : 'Аккаунт'}
+            className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 self-center rounded-xl border border-border bg-card px-2 text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11 sm:px-3"
+          >
+            {account?.avatar_url ? (
+              <img src={account.avatar_url} alt="" className="size-6 rounded-full object-cover" />
+            ) : account?.is_verified ? (
+              <BadgeCheck className="size-4 fill-sky-500 text-white" />
+            ) : (
+              <UserRound className="size-4" aria-hidden />
+            )}
+            <span className="hidden max-w-24 truncate text-xs font-bold sm:inline">{account ? account.username : 'Аккаунт'}</span>
+          </Link>
         </nav>
 
         <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
