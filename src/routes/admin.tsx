@@ -133,7 +133,7 @@ function AdminPage() {
         setSiteUpdates(updates)
       } else if (content === 'reports') {
         const token = await getAdminAccessToken()
-        const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\\/$/, '')
+        const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
         const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
         const response = await fetch(url + '/rest/v1/homework_error_reports?select=id,subject,task,message,status,created_at,user_profiles(username,display_name)&order=created_at.desc&limit=100', { headers: { apikey: key, Authorization: 'Bearer ' + token } })
         if (!response.ok) throw new Error('Не удалось загрузить сообщения об ошибках')
@@ -611,7 +611,7 @@ function AdminPage() {
                     <p className="mt-3 whitespace-pre-wrap text-sm">{report.message}</p>
                     <details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-muted-foreground">Посмотреть текст задания</summary><p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{report.task}</p></details>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {(['reviewed','fixed','dismissed'] as const).map((status) => <Button key={status} size="sm" variant={report.status === status ? 'default' : 'outline'} onClick={async () => { try { const token = await getAdminAccessToken(); const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\\/$/, ''); const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''; const response = await fetch(url + '/rest/v1/homework_error_reports?id=eq.' + report.id, { method: 'PATCH', headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ status }) }); if (!response.ok) throw new Error('Не удалось обновить статус'); setErrorReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item)); toast.success('Статус сообщения обновлён') } catch (e) { toast.error(e instanceof Error ? e.message : 'Ошибка') } }}>{status === 'reviewed' ? 'Проверено' : status === 'fixed' ? 'Исправлено' : 'Не ошибка'}</Button>)}
+                      {(['reviewed','fixed','dismissed'] as const).map((status) => <Button key={status} size="sm" variant={report.status === status ? 'default' : 'outline'} onClick={async () => { try { const token = await getAdminAccessToken(); const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, ''); const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''; const response = await fetch(url + '/rest/v1/homework_error_reports?id=eq.' + report.id, { method: 'PATCH', headers: { apikey: key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ status }) }); if (!response.ok) throw new Error('Не удалось обновить статус'); setErrorReports((current) => current.map((item) => item.id === report.id ? { ...item, status } : item)); toast.success('Статус сообщения обновлён') } catch (e) { toast.error(e instanceof Error ? e.message : 'Ошибка') } }}>{status === 'reviewed' ? 'Проверено' : status === 'fixed' ? 'Исправлено' : 'Не ошибка'}</Button>)}
                     </div>
                   </article>
                 ))}
