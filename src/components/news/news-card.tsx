@@ -335,16 +335,22 @@ export function NewsCard({ item, compact = false }: { item: NewsItem; compact?: 
               )
             })}
             {NEWS_REACTIONS.length > 2 && (
-              <div className={cn('inline-flex', reactionsExpanded && 'basis-full')}>
-                <button
-                  type="button"
-                  aria-expanded={reactionsExpanded}
-                  onClick={() => setReactionsExpanded((expanded) => !expanded)}
-                  className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-dashed bg-background px-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {reactionsExpanded ? 'Скрыть' : 'Показать больше'}
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label={reactionsExpanded ? 'Скрыть реакции' : 'Показать больше реакций'}
+                aria-expanded={reactionsExpanded}
+                onClick={() => setReactionsExpanded((expanded) => !expanded)}
+                className="inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-dashed bg-background px-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {reactionsExpanded ? (
+                  'Скрыть'
+                ) : (
+                  <>
+                    <span className="sm:hidden">Ещё</span>
+                    <span className="hidden sm:inline">Показать больше</span>
+                  </>
+                )}
+              </button>
             )}
           </div>
           <button
