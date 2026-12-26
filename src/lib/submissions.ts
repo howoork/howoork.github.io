@@ -402,3 +402,17 @@ export async function editSubmission(
 export async function deleteSubmission(id: string): Promise<void> {
   await callAdmin<{ ok: boolean }>({ action: 'delete', id })
 }
+
+
+export async function createHomework(input: {
+  subject: string
+  task: string
+  due_date: string
+}): Promise<AdminSubmission> {
+  const result = await callAdmin<{ ok: boolean; item: AdminSubmission }>({
+    action: 'create',
+    ...input,
+  })
+  if (!result.item) throw new Error('Сервер не вернул созданное задание')
+  return result.item
+}
