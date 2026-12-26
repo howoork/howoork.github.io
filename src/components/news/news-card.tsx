@@ -33,7 +33,8 @@ import {
   type NewsInteractionSnapshot,
   type NewsReaction,
 } from '@/lib/news-interactions'
-import { getSignedInAccount, hasAdminSession } from '@/lib/accounts'
+import { getSignedInAccount } from '@/lib/accounts'
+import { hasAdminSession } from '@/lib/submissions'
 import { capitalize } from '@/components/homework/subjects'
 import { cn } from '@/lib/utils'
 
