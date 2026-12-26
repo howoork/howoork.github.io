@@ -193,7 +193,6 @@ export function SiteTabs() {
           aria-label="Разделы сайта"
           className="mx-auto flex w-full max-w-content items-stretch gap-1 px-1.5 py-2 sm:gap-2 sm:px-6"
         >
-          <AppInstall />
           {TABS.map(({ to, label, icon: Icon }) => (
             <div key={to} className={to === '/news' ? 'flex min-w-0 flex-[1.15] items-stretch gap-1 sm:flex-none' : 'contents'}>
               <Link
@@ -234,6 +233,10 @@ export function SiteTabs() {
             {account && <span className="shrink-0 text-sm leading-none" title={accountAchievements.title}>{accountAchievements.badge}</span>}
           </Link>
         </nav>
+
+        <div className="mx-auto flex max-w-content justify-center px-2 pb-2 sm:px-6">
+          <AppInstall />
+        </div>
 
         <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
           <div
