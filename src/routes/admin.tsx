@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BadgeCheck, BookOpen, Check, History, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { BadgeCheck, BookOpen, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -38,6 +38,7 @@ import {
 import {
   getMyAccount,
   listAccountsForAdmin,
+  resetAccountPassword,
   setAccountVerified,
   signInAccount,
   type AdminAccount,
@@ -83,6 +84,9 @@ function AdminPage() {
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
   const [siteUpdates, setSiteUpdates] = useState<SiteUpdate[]>([])
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
+  const [resettingAccount, setResettingAccount] = useState<AdminAccount | null>(null)
+  const [newAccountPassword, setNewAccountPassword] = useState('')
+  const [savingAccountPassword, setSavingAccountPassword] = useState(false)
   const [updateTitle, setUpdateTitle] = useState('')
   const [updateDescription, setUpdateDescription] = useState('')
   const [savingUpdate, setSavingUpdate] = useState(false)
@@ -432,6 +436,22 @@ function AdminPage() {
     }
   }
 
+  async function onResetAccountPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!resettingAccount) return
+    setSavingAccountPassword(true)
+    try {
+      await resetAccountPassword(resettingAccount.id, newAccountPassword)
+      setResettingAccount(null)
+      setNewAccountPassword('')
+      toast.success(`Пароль для @${resettingAccount.username} изменён. Передай ему новый пароль лично.`)
+    } catch (resetError) {
+      toast.error(resetError instanceof Error ? resetError.message : 'Не удалось изменить пароль')
+    } finally {
+      setSavingAccountPassword(false)
+    }
+  }
+
   function onLogout() {
     clearAdminSession()
     setSignedIn(false)
@@ -575,16 +595,28 @@ function AdminPage() {
                             <p className="mt-1 text-[11px] text-muted-foreground">{item.is_admin ? 'Администратор' : 'Обычный аккаунт'}</p>
                           </div>
                         </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={item.is_verified ? 'outline' : 'default'}
-                          onClick={() => void onToggleVerification(item)}
-                          disabled={busyId === item.id || item.is_owner}
-                        >
-                          <BadgeCheck className="size-4" />
-                          {item.is_owner ? 'Главный администратор' : item.is_verified ? 'Снять галочку' : 'Выдать галочку'}
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={item.is_verified ? 'outline' : 'default'}
+                            onClick={() => void onToggleVerification(item)}
+                            disabled={busyId === item.id || item.is_owner}
+                          >
+                            <BadgeCheck className="size-4" />
+                            {item.is_owner ? 'Главный администратор' : item.is_verified ? 'Снять галочку' : 'Выдать галочку'}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => { setResettingAccount(item); setNewAccountPassword('') }}
+                            disabled={busyId === item.id || item.is_owner}
+                          >
+                            <KeyRound className="size-4" />
+                            Сменить пароль
+                          </Button>
+                        </div>
                       </article>
                     ))}
                   </div>
@@ -841,6 +873,39 @@ function AdminPage() {
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" onClick={() => setEditingNews(null)} disabled={savingNewsEdit}>Отмена</Button>
               <Button type="submit" disabled={savingNewsEdit}>{savingNewsEdit ? 'Сохраняем…' : 'Сохранить изменения'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={resettingAccount !== null} onOpenChange={(open) => { if (!open && !savingAccountPassword) { setResettingAccount(null); setNewAccountPassword('') } }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle>Сменить пароль аккаунта</DialogTitle>
+            <DialogDescription>
+              Новый пароль будет установлен для @{resettingAccount?.username}. Передай его пользователю лично.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => void onResetAccountPassword(event)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="reset-account-password">Новый временный пароль</Label>
+              <Input
+                id="reset-account-password"
+                type="password"
+                value={newAccountPassword}
+                onChange={(event) => setNewAccountPassword(event.target.value)}
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                required
+              />
+              <p className="text-xs text-muted-foreground">Не менее 8 символов. Пользователь сможет сменить пароль в настройках аккаунта.</p>
+            </div>
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => setResettingAccount(null)} disabled={savingAccountPassword}>Отмена</Button>
+              <Button type="submit" disabled={savingAccountPassword || newAccountPassword.length < 8}>
+                {savingAccountPassword ? 'Сохраняем…' : 'Установить пароль'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
