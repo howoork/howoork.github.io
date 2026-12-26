@@ -48,7 +48,7 @@ function AccountPage() {
       return
     }
     void getMyAccount()
-      .then(({ profile: current, isAdmin: admin }) => {
+      .then(async ({ profile: current, isAdmin: admin }) => {
         setProfile(current)
         setIsAdmin(admin)
         setDisplayName(current.display_name)
