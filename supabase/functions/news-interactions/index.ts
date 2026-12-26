@@ -146,6 +146,50 @@ async function getSnapshot(
   }
 }
 
+async function linkGuestReactionToAccount(
+  admin: ReturnType<typeof getServiceClient>,
+  newsKey: string,
+  visitorToken: string,
+  accountHash: string,
+  userId: string,
+): Promise<void> {
+  const guestHash = await sha256(`${visitorToken}:${getServerKey()}`)
+  if (guestHash === accountHash) return
+
+  const { data: guestReaction, error: guestError } = await admin
+    .from('news_reactions')
+    .select('reaction')
+    .eq('news_key', newsKey)
+    .eq('visitor_hash', guestHash)
+    .maybeSingle()
+  if (guestError) throw guestError
+  if (!guestReaction) return
+
+  const { data: accountReaction, error: accountError } = await admin
+    .from('news_reactions')
+    .select('reaction')
+    .eq('news_key', newsKey)
+    .eq('visitor_hash', accountHash)
+    .maybeSingle()
+  if (accountError) throw accountError
+
+  if (accountReaction) {
+    const { error } = await admin
+      .from('news_reactions')
+      .delete()
+      .eq('news_key', newsKey)
+      .eq('visitor_hash', guestHash)
+    if (error) throw error
+  } else {
+    const { error } = await admin
+      .from('news_reactions')
+      .update({ visitor_hash: accountHash, user_id: userId })
+      .eq('news_key', newsKey)
+      .eq('visitor_hash', guestHash)
+    if (error) throw error
+  }
+}
+
 async function isAdministrator(admin: ReturnType<typeof getServiceClient>, request: Request): Promise<boolean> {
   const user = await currentUser(admin, request)
   if (!user) return false
@@ -203,6 +247,10 @@ Deno.serve(async (request) => {
       : visitorToken
         ? await sha256(`${visitorToken}:${getServerKey()}`)
         : ''
+
+    if (user && visitorToken) {
+      await linkGuestReactionToAccount(admin, newsKey, visitorToken, identityHash, user.id)
+    }
 
     if (action === 'list') {
       return json({ snapshot: await getSnapshot(admin, newsKey, identityHash, user?.id ?? null) })
