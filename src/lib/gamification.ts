@@ -1,5 +1,5 @@
-import { getAdminAccessToken, getSignedInAccount } from '@/lib/accounts'
-import { isSupabaseConfigured } from '@/lib/submissions'
+import { getSignedInAccount } from '@/lib/accounts'
+import { getAdminAccessToken, isSupabaseConfigured } from '@/lib/submissions'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
