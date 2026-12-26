@@ -235,3 +235,11 @@ export async function setAccountVerified(userId: string, verified: boolean): Pro
   )
   return { ...result.profile, is_admin: result.isAdmin }
 }
+
+export async function resetAccountPassword(userId: string, password: string): Promise<void> {
+  if (password.length < 8 || password.length > 72) {
+    throw new Error('Временный пароль должен содержать от 8 до 72 символов.')
+  }
+  const token = await getAdminAccessToken()
+  await accountsRequest('reset-password', { userId, password }, token)
+}
