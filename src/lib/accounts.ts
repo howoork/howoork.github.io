@@ -25,6 +25,31 @@ export type AdminAccount = AccountProfile & {
   is_admin: boolean
 }
 
+export type ProfileActivity = {
+  homework: Array<{
+    id: string
+    author_name: string
+    subject: string
+    task: string
+    due_date: string
+    status: 'pending' | 'approved' | 'rejected'
+    created_at: string
+  }>
+  comments: Array<{
+    id: string
+    news_key: string
+    body: string
+    created_at: string
+  }>
+  reactions: Array<{
+    id: string
+    news_key: string
+    reaction: string
+    created_at: string
+  }>
+  isOwner: boolean
+}
+
 type AccountResult = {
   session?: {
     access_token: string
@@ -112,6 +137,16 @@ export async function getMyAccount(): Promise<{ profile: AccountProfile; isAdmin
     is_admin: result.isAdmin,
   })
   return result
+}
+
+export async function getProfileActivity(username: string): Promise<ProfileActivity> {
+  const accessToken = hasAccountSession() ? await getAdminAccessToken() : SUPABASE_ANON_KEY
+  const result = await accountsRequest<{ activity: ProfileActivity }>(
+    'profile-activity',
+    { username },
+    accessToken,
+  )
+  return result.activity
 }
 
 export async function getPublicProfile(username: string): Promise<AccountProfile | null> {
