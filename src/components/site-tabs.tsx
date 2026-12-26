@@ -226,7 +226,7 @@ export function SiteTabs() {
             to="/admin"
             aria-label="Открыть панель администратора"
             title="Панель администратора"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-11"
+            className="inline-flex h-9 min-w-9 shrink-0 self-center items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11"
           >
             <Star className="size-4" aria-hidden />
           </Link>
