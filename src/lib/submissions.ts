@@ -120,7 +120,6 @@ export async function getApprovedSubmissions(): Promise<PublicSubmission[]> {
 }
 
 export async function submitHomework(input: {
-  authorName: string
   subject: string
   task: string
   dueDate: string
@@ -130,8 +129,12 @@ export async function submitHomework(input: {
   if (!isSupabaseConfigured()) {
     throw new Error('Отправка пока не настроена. Администратору нужно подключить Supabase.')
   }
+  if (!hasAccountSession()) {
+    throw new Error('Чтобы предложить домашнее задание, войди или создай аккаунт.')
+  }
 
-  const accessToken = hasAccountSession() ? await getAdminAccessToken() : undefined
+  // Every proposal is tied to the authenticated profile, including regular users.
+  const accessToken = await getAdminAccessToken()
   const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-homework`, {
     method: 'POST',
     headers: apiHeaders(accessToken),
