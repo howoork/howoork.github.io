@@ -1,4 +1,5 @@
 import { corsHeaders, getServiceClient, json } from '../_shared/http.ts'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 type LessonInput = {
   id?: unknown
@@ -82,6 +83,27 @@ Deno.serve(async (request) => {
         updated_at: new Date().toISOString(),
       }
 
+      let shouldNotify = !id
+      if (id) {
+        const { data: previous, error: previousError } = await admin
+          .from('school_timetable')
+          .select('weekday, lesson_number, subject, starts_at, ends_at, classroom')
+          .eq('id', id)
+          .maybeSingle()
+        if (previousError) {
+          console.error('Unable to read timetable lesson before update', previousError.message)
+          return json({ message: 'Не удалось проверить прежнее расписание' }, 500)
+        }
+        shouldNotify = Boolean(previous && (
+          previous.weekday !== weekday ||
+          previous.lesson_number !== lessonNumber ||
+          previous.subject !== subject ||
+          String(previous.starts_at).slice(0, 5) !== startsAt ||
+          String(previous.ends_at).slice(0, 5) !== endsAt ||
+          (previous.classroom ?? '') !== (classroom || '')
+        ))
+      }
+
       const query = id
         ? admin.from('school_timetable').update(values).eq('id', id)
         : admin.from('school_timetable').insert(values)
@@ -98,6 +120,15 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось сохранить урок' }, 500)
       }
       if (!data) return json({ message: 'Урок не найден' }, 404)
+      if (shouldNotify) {
+        const dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
+        await sendClassPush(admin, {
+          title: 'Расписание изменилось',
+          body: `${dayNames[weekday]} · урок ${lessonNumber}: ${subject}`,
+          url: '/diary',
+          tag: 'class-timetable',
+        })
+      }
       return json({ ok: true, item: data })
     }
 
@@ -105,6 +136,17 @@ Deno.serve(async (request) => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
       return json({ message: 'Неверный идентификатор урока' }, 400)
     }
+
+    const { data: removedLesson, error: readError } = await admin
+      .from('school_timetable')
+      .select('weekday, lesson_number, subject')
+      .eq('id', id)
+      .maybeSingle()
+    if (readError) {
+      console.error('Unable to read timetable lesson before delete', readError.message)
+      return json({ message: 'Не удалось получить урок перед удалением' }, 500)
+    }
+    if (!removedLesson) return json({ message: 'Урок не найден' }, 404)
 
     const { data, error } = await admin
       .from('school_timetable')
@@ -118,6 +160,12 @@ Deno.serve(async (request) => {
       return json({ message: 'Не удалось удалить урок' }, 500)
     }
     if (!data) return json({ message: 'Урок не найден' }, 404)
+    await sendClassPush(admin, {
+      title: 'Расписание изменилось',
+      body: `Удалён урок ${removedLesson.lesson_number}: ${removedLesson.subject}.`,
+      url: '/diary',
+      tag: 'class-timetable',
+    })
     return json({ ok: true })
   } catch (error) {
     console.error('school-timetable failed', error instanceof Error ? error.message : error)
