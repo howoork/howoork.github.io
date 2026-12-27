@@ -48,6 +48,37 @@ async function pushRequest<T>(body: Record<string, unknown>): Promise<T> {
   return await response.json() as T
 }
 
+export type PushNotificationPreferences = {
+  homework: boolean
+  news: boolean
+  timetable: boolean
+  moderationSubmissions: boolean
+}
+
+export const DEFAULT_PUSH_PREFERENCES: PushNotificationPreferences = {
+  homework: true,
+  news: true,
+  timetable: true,
+  moderationSubmissions: false,
+}
+
+export async function getPushNotificationPreferences(): Promise<PushNotificationPreferences> {
+  const result = await pushRequest<{ preferences: PushNotificationPreferences }>({
+    action: 'get-preferences',
+  })
+  return { ...DEFAULT_PUSH_PREFERENCES, ...result.preferences }
+}
+
+export async function savePushNotificationPreferences(
+  preferences: PushNotificationPreferences,
+): Promise<PushNotificationPreferences> {
+  const result = await pushRequest<{ ok: boolean; preferences: PushNotificationPreferences }>({
+    action: 'save-preferences',
+    preferences,
+  })
+  return { ...DEFAULT_PUSH_PREFERENCES, ...result.preferences }
+}
+
 function decodeApplicationServerKey(value: string): Uint8Array {
   const padding = '='.repeat((4 - (value.length % 4)) % 4)
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
