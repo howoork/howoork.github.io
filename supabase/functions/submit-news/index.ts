@@ -1,4 +1,5 @@
 import { getServerKey, getServiceClient, isIsoDate, json, sha256, corsHeaders } from '../_shared/http.ts'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 function imageExtension(contentType: unknown): string | null {
   const extensions: Record<string, string> = {
@@ -211,6 +212,12 @@ Deno.serve(async (request) => {
       console.error('Unable to create news submission', error?.message)
       return json({ message: 'Не удалось сохранить новость. Попробуйте позже.' }, 500)
     }
+    await sendClassPush(admin, {
+      title: 'Новая новость на проверку',
+      body: `${resolvedAuthorName}: ${title}`,
+      url: '/news',
+      tag: `pending-news-${data.id}`,
+    }, undefined, 'moderation')
     return json({ id: data.id }, 201)
   } catch (error) {
     console.error('submit-news failed', error instanceof Error ? error.message : error)
