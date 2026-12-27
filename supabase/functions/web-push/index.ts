@@ -90,6 +90,7 @@ Deno.serve(async (request) => {
       action?: unknown
       subscription?: unknown
       endpoint?: unknown
+      preferences?: unknown
     }
 
     if (body.action === 'subscribe') {
@@ -137,11 +138,96 @@ Deno.serve(async (request) => {
         body: 'Это проверочное push-уведомление сайта 5 «В».',
         url: '/homework',
         tag: 'class-notification-test',
-      }, authData.user.id)
+      }, authData.user.id, 'test')
       if (delivered === 0) {
         return json({ message: 'Активная подписка не найдена. Выключи и включи уведомления заново.' }, 409)
       }
       return json({ ok: true, delivered })
+    }
+
+    if (body.action === 'get-preferences') {
+      const [{ data: adminRow, error: adminError }, { data: saved, error: preferenceError }] = await Promise.all([
+        admin.from('homework_admins').select('user_id').eq('user_id', authData.user.id).maybeSingle(),
+        admin
+          .from('web_push_preferences')
+          .select('homework, news, timetable, moderation_submissions')
+          .eq('user_id', authData.user.id)
+          .maybeSingle(),
+      ])
+
+      if (adminError || preferenceError) {
+        console.error('Unable to load Web Push preferences', adminError?.message, preferenceError?.message)
+        return json({ message: 'Не удалось загрузить настройки уведомлений.' }, 500)
+      }
+
+      const isAdmin = Boolean(adminRow)
+      return json({
+        isAdmin,
+        preferences: {
+          homework: saved?.homework ?? true,
+          news: saved?.news ?? true,
+          timetable: saved?.timetable ?? true,
+          moderationSubmissions: isAdmin ? (saved?.moderation_submissions ?? false) : false,
+        },
+      })
+    }
+
+    if (body.action === 'save-preferences') {
+      const input = body.preferences
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        return json({ message: 'Переданы некорректные настройки уведомлений.' }, 400)
+      }
+      const preferences = input as Record<string, unknown>
+      if (
+        typeof preferences.homework !== 'boolean' ||
+        typeof preferences.news !== 'boolean' ||
+        typeof preferences.timetable !== 'boolean'
+      ) {
+        return json({ message: 'Проверь переключатели уведомлений.' }, 400)
+      }
+
+      const { data: adminRow, error: adminError } = await admin
+        .from('homework_admins')
+        .select('user_id')
+        .eq('user_id', authData.user.id)
+        .maybeSingle()
+      if (adminError) {
+        console.error('Unable to verify notification preferences role', adminError.message)
+        return json({ message: 'Не удалось проверить права аккаунта.' }, 500)
+      }
+
+      const isAdmin = Boolean(adminRow)
+      if (isAdmin && typeof preferences.moderationSubmissions !== 'boolean') {
+        return json({ message: 'Проверь настройку заявок на модерацию.' }, 400)
+      }
+
+      const savedPreferences = {
+        user_id: authData.user.id,
+        homework: preferences.homework,
+        news: preferences.news,
+        timetable: preferences.timetable,
+        // Non-admin accounts can never enable the administrator-only category.
+        moderation_submissions: isAdmin && preferences.moderationSubmissions === true,
+        updated_at: new Date().toISOString(),
+      }
+      const { error: saveError } = await admin
+        .from('web_push_preferences')
+        .upsert(savedPreferences, { onConflict: 'user_id' })
+
+      if (saveError) {
+        console.error('Unable to save Web Push preferences', saveError.message)
+        return json({ message: 'Не удалось сохранить настройки уведомлений.' }, 500)
+      }
+
+      return json({
+        ok: true,
+        preferences: {
+          homework: savedPreferences.homework,
+          news: savedPreferences.news,
+          timetable: savedPreferences.timetable,
+          moderationSubmissions: savedPreferences.moderation_submissions,
+        },
+      })
     }
 
     return json({ message: 'Неизвестное действие уведомлений.' }, 400)
