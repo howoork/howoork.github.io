@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, RefreshCw, Sparkles } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, MapPin, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { HomeworkCard } from '@/components/homework/homework-card'
 import { useDone } from '@/components/homework/use-done'
 import { getHomework } from '@/lib/homework.functions'
 import { doneKey, todayIso, type HomeworkItem } from '@/lib/homework'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { getSchoolTimetable, WEEKDAYS } from '@/lib/school-timetable'
 
 export const Route = createFileRoute('/diary')({
@@ -85,6 +86,45 @@ function DiaryPage() {
     .filter((lesson) => lesson.weekday === selectedWeekday)
     .sort((a, b) => a.lesson_number - b.lesson_number)
   const homework = items.filter((item) => item.date === selectedDate)
+
+  async function copySelectedDay() {
+    const dateLabel = longDateFormat.format(new Date(selectedDate + 'T00:00:00.000Z'))
+    const sections = [`Расписание и домашнее задание — ${dateLabel}`, '', 'РАСПИСАНИЕ УРОКОВ']
+
+    if (timetableLoadError) {
+      sections.push('Не удалось загрузить расписание.')
+    } else if (lessons.length === 0) {
+      sections.push('Расписание на этот день пока не добавлено.')
+    } else {
+      sections.push(...lessons.map((lesson) => {
+        const time = `${lesson.starts_at.slice(0, 5)}–${lesson.ends_at.slice(0, 5)}`
+        const classroom = lesson.classroom ? ` · Каб. ${lesson.classroom}` : ''
+        return `${lesson.lesson_number}. ${lesson.subject}\\n   ${time}${classroom}`
+      }))
+    }
+
+    sections.push('', 'ДОМАШНЕЕ ЗАДАНИЕ')
+    if (homeworkLoadError) {
+      sections.push('Не удалось загрузить домашнее задание.')
+    } else if (homework.length === 0) {
+      sections.push('На эту дату домашнее задание не добавлено.')
+    } else {
+      sections.push(...homework.map((item, index) => {
+        const task = item.task.trim()
+        const formattedTask = task
+          ? task.split('\\n').map((line) => `   ${line}`).join('\\n')
+          : '   Задание не указано'
+        return `${index + 1}. ${item.subject}\\n${formattedTask}`
+      }))
+    }
+
+    try {
+      await copyTextToClipboard(sections.join('\\n\\n'))
+      toast.success('Расписание и домашнее задание скопированы')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось скопировать дневник.')
+    }
+  }
 
   async function refresh() {
     setRefreshing(true)
@@ -170,11 +210,17 @@ function DiaryPage() {
         </section>
 
         <section className="mt-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-4xl font-bold text-primary sm:text-5xl">
               {longDateFormat.format(new Date(selectedDate + 'T00:00:00.000Z'))}
             </h2>
-            {selectedDate === today && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Сегодня</span>}
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" variant="outline" className="bg-card" onClick={() => void copySelectedDay()}>
+                <Copy className="size-3.5" aria-hidden />
+                Копировать день
+              </Button>
+              {selectedDate === today && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Сегодня</span>}
+            </div>
           </div>
 
           {timetableLoadError && (
