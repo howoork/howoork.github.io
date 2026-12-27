@@ -33,6 +33,7 @@ const TABS: Array<{ to: '/' | '/homework' | '/diary' | '/news'; label: string; i
 ]
 
 type ThemeMode = 'light' | 'dark' | 'system'
+type ResolvedTheme = 'light' | 'dark'
 type AccentColor = 'blue' | 'green' | 'purple' | 'orange'
 type TextSize = 'small' | 'normal' | 'large'
 
@@ -193,7 +194,7 @@ export function SiteTabs() {
         if (active && !restored) setNotificationsEnabled(false)
       })
       .catch(() => {
-        if (active) setNotificationsEnabled(false)
+        // Keep the stored preference enabled during a temporary network outage.
       })
 
     return () => {
@@ -206,9 +207,12 @@ export function SiteTabs() {
     setNotificationBusy(true)
     try {
       if (notificationsEnabled) {
-        await disablePushNotifications()
-        setNotificationsEnabled(false)
-        toast.success('Уведомления выключены')
+        try {
+          await disablePushNotifications()
+          toast.success('Уведомления выключены')
+        } finally {
+          setNotificationsEnabled(false)
+        }
       } else {
         await enablePushNotifications()
         setNotificationsEnabled(true)
