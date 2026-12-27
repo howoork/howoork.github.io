@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BadgeCheck, BookOpen, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { BadgeCheck, BookOpen, Bug, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -45,6 +45,13 @@ import {
   signInAccount,
   type AdminAccount,
 } from '@/lib/accounts'
+import {
+  deleteSiteFeedback,
+  getAdminSiteFeedback,
+  setSiteFeedbackStatus,
+  type SiteFeedback as SiteFeedbackReport,
+  type SiteFeedbackStatus,
+} from '@/lib/site-feedback'
 
 export const Route = createFileRoute('/admin')({
   head: () => ({
@@ -74,7 +81,7 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
-type AdminContent = 'homework' | 'news' | 'updates' | 'users'
+type AdminContent = 'homework' | 'news' | 'updates' | 'users' | 'feedback'
 
 function AdminPage() {
   const [username, setUsername] = useState('')
@@ -86,6 +93,7 @@ function AdminPage() {
   const [newsItems, setNewsItems] = useState<AdminNewsSubmission[]>([])
   const [siteUpdates, setSiteUpdates] = useState<SiteUpdate[]>([])
   const [accounts, setAccounts] = useState<AdminAccount[]>([])
+  const [feedbackItems, setFeedbackItems] = useState<SiteFeedbackReport[]>([])
   const [resettingAccount, setResettingAccount] = useState<AdminAccount | null>(null)
   const [newAccountPassword, setNewAccountPassword] = useState('')
   const [savingAccountPassword, setSavingAccountPassword] = useState(false)
@@ -120,7 +128,10 @@ function AdminPage() {
     setLoading(true)
     setError('')
     try {
-      if (content === 'users') {
+      if (content === 'feedback') {
+        const feedback = await getAdminSiteFeedback()
+        setFeedbackItems(feedback)
+      } else if (content === 'users') {
         const users = await listAccountsForAdmin()
         setAccounts(users)
       } else if (content === 'news') {
@@ -182,7 +193,7 @@ function AdminPage() {
   }
 
   async function onChangeContent(value: string) {
-    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users') return
+    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users' && value !== 'feedback') return
     setActiveContent(value)
     await loadQueue(activeList, value)
   }
@@ -476,12 +487,43 @@ function AdminPage() {
     }
   }
 
+  async function onChangeFeedbackStatus(item: SiteFeedbackReport) {
+    const status: SiteFeedbackStatus = item.status === 'new' ? 'resolved' : 'new'
+    setBusyId(item.id)
+    try {
+      await setSiteFeedbackStatus(item.id, status)
+      setFeedbackItems((current) => current.map((entry) => entry.id === item.id
+        ? { ...entry, status, resolved_at: status === 'resolved' ? new Date().toISOString() : null }
+        : entry))
+      toast.success(status === 'resolved' ? 'Сообщение отмечено как решённое' : 'Сообщение возвращено в новые')
+    } catch (statusError) {
+      toast.error(statusError instanceof Error ? statusError.message : 'Не удалось изменить статус сообщения')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function onDeleteFeedback(item: SiteFeedbackReport) {
+    if (!window.confirm('Удалить это сообщение? Это действие нельзя отменить.')) return
+    setBusyId(item.id)
+    try {
+      await deleteSiteFeedback(item.id)
+      setFeedbackItems((current) => current.filter((entry) => entry.id !== item.id))
+      toast.success('Сообщение удалено')
+    } catch (deleteError) {
+      toast.error(deleteError instanceof Error ? deleteError.message : 'Не удалось удалить сообщение')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   function onLogout() {
     clearAdminSession()
     setSignedIn(false)
     setItems([])
     setNewsItems([])
     setSiteUpdates([])
+    setFeedbackItems([])
     setUpdateTitle('')
     setUpdateDescription('')
     setActiveList('pending')
@@ -489,14 +531,18 @@ function AdminPage() {
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeContent === 'users'
+  const pageTitle = activeContent === 'feedback'
+    ? 'Сообщения посетителей'
+    : activeContent === 'users'
     ? 'Управление аккаунтами'
     : activeContent === 'updates'
       ? 'История обновлений сайта'
       : activeContent === 'news'
       ? activeList === 'pending' ? 'Новости на проверке' : 'Опубликованные новости'
       : activeList === 'pending' ? 'Ожидают проверки' : 'Опубликованные задания'
-  const currentCount = activeContent === 'users'
+  const currentCount = activeContent === 'feedback'
+    ? feedbackItems.length
+    : activeContent === 'users'
     ? accounts.length
     : activeContent === 'updates'
       ? siteUpdates.length
@@ -509,7 +555,7 @@ function AdminPage() {
           <div className="min-w-0">
             <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Управление сайтом</p>
             <h1 className="font-display text-2xl font-bold leading-tight text-primary sm:text-3xl">Панель администратора</h1>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Домашние задания, новости и аккаунты</p>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Домашние задания, новости, аккаунты и сообщения</p>
           </div>
           {signedIn && (
             <div className="flex shrink-0 items-center gap-1.5">
@@ -557,7 +603,7 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-4 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-5 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
                 <TabsTrigger value="homework" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <BookOpen className="size-4" />
                   <span className="sm:hidden">ДЗ</span>
@@ -566,6 +612,10 @@ function AdminPage() {
                 <TabsTrigger value="news" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <Newspaper className="size-4" />
                   <span>Новости</span>
+                </TabsTrigger>
+                <TabsTrigger value="feedback" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
+                  <Bug className="size-4" />
+                  <span>Ошибки</span>
                 </TabsTrigger>
                 <TabsTrigger value="updates" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <History className="size-4" />
@@ -579,7 +629,58 @@ function AdminPage() {
               </TabsList>
             </Tabs>
 
-            {activeContent === 'users' ? (
+            {activeContent === 'feedback' ? (
+              <section className="mt-5 space-y-4">
+                <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center gap-2">
+                    <Bug className="size-5 text-primary" />
+                    <h2 className="text-xl font-bold">Сообщения от посетителей</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Здесь находятся сообщения об ошибках и предложения. Этот список доступен только администраторам сайта.
+                  </p>
+                </div>
+                {error && <p className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</p>}
+                {loading ? (
+                  <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Загружаем сообщения…</div>
+                ) : feedbackItems.length === 0 ? (
+                  <div className="rounded-xl border border-dashed bg-card/70 p-6 text-center sm:p-10">
+                    <Check className="mx-auto size-9 text-emerald-600" />
+                    <p className="mt-3 font-display text-2xl font-bold sm:text-3xl">Новых сообщений пока нет</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Когда посетитель отправит сообщение, оно появится здесь.</p>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-col gap-3">
+                    {feedbackItems.map((item) => (
+                      <article key={item.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+                        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="break-words font-bold text-primary">
+                              {item.category === 'bug' ? 'Ошибка или неполадка' : item.category === 'idea' ? 'Предложение' : 'Другое'}
+                            </h3>
+                            <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.created_at)} · {item.page_path}</p>
+                          </div>
+                          <span className={item.status === 'new'
+                            ? "shrink-0 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-800 dark:text-amber-200"
+                            : "shrink-0 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-200"}>
+                            {item.status === 'new' ? 'Новое' : 'Решено'}
+                          </span>
+                        </div>
+                        <p className="mt-3 break-words whitespace-pre-wrap text-sm leading-relaxed">{item.message}</p>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Button type="button" size="sm" variant="outline" onClick={() => void onChangeFeedbackStatus(item)} disabled={busyId === item.id}>
+                            <Check />{item.status === 'new' ? 'Отметить решённым' : 'Вернуть в новые'}
+                          </Button>
+                          <Button type="button" size="sm" variant="destructive" onClick={() => void onDeleteFeedback(item)} disabled={busyId === item.id}>
+                            <Trash2 />Удалить
+                          </Button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            ) : activeContent === 'users' ? (
               <section className="mt-5 space-y-4">
                 <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2">
