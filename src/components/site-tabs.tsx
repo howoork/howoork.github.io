@@ -3,10 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { AppInstall } from '@/components/app-install'
 import { toast } from 'sonner'
 import {
-  checkForSiteUpdates,
-  primeSiteNotificationBaseline,
-  registerSiteNotificationWorker,
-  showSiteNotification,
+  disablePushNotifications,
+  enablePushNotifications,
+  restorePushSubscription,
+  sendTestPushNotification,
 } from '@/lib/site-notifications'
 import { getSignedInAccount } from '@/lib/accounts'
 import { achievementStats, getAchievementStats, type AchievementStats } from '@/lib/gamification'
@@ -67,6 +67,7 @@ export function SiteTabs() {
   const [animationsEnabled, setAnimationsEnabled] = useState(true)
   const [notificationsEnabled, setNotificationsEnabled] = useState(false)
   const [notificationBusy, setNotificationBusy] = useState(false)
+  const [notificationDetailsOpen, setNotificationDetailsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [menuCollapsed, setMenuCollapsed] = useState(false)
   const [settingsReady, setSettingsReady] = useState(false)
@@ -187,81 +188,46 @@ export function SiteTabs() {
     if (!settingsReady || !notificationsEnabled) return
 
     let active = true
-    let checking = false
-    let lastCheckAt = 0
+    void restorePushSubscription()
+      .then((restored) => {
+        if (active && !restored) setNotificationsEnabled(false)
+      })
+      .catch(() => {
+        if (active) setNotificationsEnabled(false)
+      })
 
-    const checkUpdates = async () => {
-      if (!active || checking || Date.now() - lastCheckAt < 20_000) return
-      checking = true
-      lastCheckAt = Date.now()
-      try {
-        const updates = await checkForSiteUpdates()
-        for (const update of updates) {
-          if (!active) break
-          await showSiteNotification(update)
-        }
-      } catch {
-        // A temporary network error should not disable the user's preference.
-      } finally {
-        checking = false
-      }
-    }
-
-    void checkUpdates()
-    const interval = window.setInterval(() => void checkUpdates(), 180_000)
-    window.addEventListener('focus', checkUpdates)
     return () => {
       active = false
-      window.clearInterval(interval)
-      window.removeEventListener('focus', checkUpdates)
     }
-  }, [settingsReady, notificationsEnabled])
+  }, [settingsReady, notificationsEnabled, account?.id])
 
   async function toggleSiteNotifications() {
     if (notificationBusy) return
-    if (notificationsEnabled) {
-      setNotificationsEnabled(false)
-      toast.success('Уведомления выключены')
-      return
-    }
-
-    if (!('Notification' in window)) {
-      toast.error('Этот браузер не поддерживает уведомления сайта.')
-      return
-    }
-
     setNotificationBusy(true)
     try {
-      const permission = Notification.permission === 'granted'
-        ? 'granted'
-        : await Notification.requestPermission()
-      if (permission !== 'granted') {
-        toast.error(permission === 'denied'
-          ? 'Разреши уведомления для сайта в настройках браузера.'
-          : 'Разрешение не получено. Уведомления остались выключены.')
-        return
+      if (notificationsEnabled) {
+        await disablePushNotifications()
+        setNotificationsEnabled(false)
+        toast.success('Уведомления выключены')
+      } else {
+        await enablePushNotifications()
+        setNotificationsEnabled(true)
+        toast.success('Фоновые уведомления включены')
       }
-
-      await registerSiteNotificationWorker()
-      await primeSiteNotificationBaseline()
-      setNotificationsEnabled(true)
-      toast.success('Уведомления включены. Это пока тестовый режим.')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Не удалось включить уведомления.')
+      toast.error(error instanceof Error ? error.message : 'Не удалось изменить настройки уведомлений.')
     } finally {
       setNotificationBusy(false)
     }
   }
 
   async function sendTestNotification() {
-    const shown = await showSiteNotification({
-      title: 'Уведомления работают!',
-      body: 'Это проверочное уведомление сайта 5 «В».',
-      url: '/homework',
-      tag: 'class-notification-test',
-    })
-    if (shown) toast.success('Тестовое уведомление отправлено')
-    else toast.error('Не удалось показать уведомление. Проверь разрешение браузера.')
+    try {
+      await sendTestPushNotification()
+      toast.success('Тестовое push-уведомление отправлено')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось отправить тестовое уведомление.')
+    }
   }
 
   return (
@@ -428,28 +394,24 @@ export function SiteTabs() {
                   />
                 </div>
 
-                <div className="sm:col-span-2 rounded-xl border border-border bg-muted/40 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-extrabold">Уведомления</h3>
-                        <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">ТЕСТ</span>
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        По желанию: новые домашние задания, новости и изменения расписания.
-                        Проверка примерно раз в 3 минуты.
-                      </p>
-                    </div>
+                <div className="sm:col-span-2 rounded-xl border border-border bg-muted/40 p-2.5 sm:p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={notificationDetailsOpen}
+                      aria-controls="notification-details"
+                      onClick={() => setNotificationDetailsOpen((open) => !open)}
+                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-extrabold">Уведомления</span>
+                        <span className="block text-[11px] text-muted-foreground">Новые задания, новости и изменения расписания</span>
+                      </span>
+                      {notificationDetailsOpen
+                        ? <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        : <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                    </button>
                     <div className="flex shrink-0 items-center gap-2">
-                      {notificationsEnabled && (
-                        <button
-                          type="button"
-                          onClick={() => void sendTestNotification()}
-                          className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs font-bold text-foreground hover:bg-muted"
-                        >
-                          Проверить
-                        </button>
-                      )}
                       <button
                         type="button"
                         role="switch"
@@ -465,15 +427,27 @@ export function SiteTabs() {
                           notificationsEnabled ? 'translate-x-6' : 'translate-x-1'
                         }`} />
                       </button>
-                      <span className="min-w-20 text-xs font-bold text-muted-foreground">
-                        {notificationBusy ? 'Подключение…' : notificationsEnabled ? 'Включены' : 'Выключены'}
+                      <span className="min-w-16 text-right text-[11px] font-bold text-muted-foreground">
+                        {notificationBusy ? '…' : notificationsEnabled ? 'Вкл.' : 'Выкл.'}
                       </span>
                     </div>
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                    Пока сайт открыт хотя бы в одной вкладке (даже в фоне). При полностью закрытом браузере
-                    уведомления пока не приходят. Разрешение браузера запрашивается только после включения.
-                  </p>
+                  {notificationDetailsOpen && (
+                    <div id="notification-details" className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+                      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
+                        Push-уведомления могут приходить, даже когда сайт закрыт. Нужен вход в аккаунт и разрешение браузера.
+                      </p>
+                      {notificationsEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => void sendTestNotification()}
+                          className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs font-bold text-foreground hover:bg-muted"
+                        >
+                          Отправить тест
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
               </section>
