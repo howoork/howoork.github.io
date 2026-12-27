@@ -99,7 +99,7 @@ function DiaryPage() {
       sections.push(...lessons.map((lesson) => {
         const time = `${lesson.starts_at.slice(0, 5)}–${lesson.ends_at.slice(0, 5)}`
         const classroom = lesson.classroom ? ` · Каб. ${lesson.classroom}` : ''
-        return `${lesson.lesson_number}. ${lesson.subject}\\n   ${time}${classroom}`
+        return `${lesson.lesson_number}. ${lesson.subject}\n   ${time}${classroom}`
       }))
     }
 
@@ -112,14 +112,14 @@ function DiaryPage() {
       sections.push(...homework.map((item, index) => {
         const task = item.task.trim()
         const formattedTask = task
-          ? task.split('\\n').map((line) => `   ${line}`).join('\\n')
+          ? task.split('\n').map((line) => `   ${line}`).join('\n')
           : '   Задание не указано'
-        return `${index + 1}. ${item.subject}\\n${formattedTask}`
+        return `${index + 1}. ${item.subject}\n${formattedTask}`
       }))
     }
 
     try {
-      await copyTextToClipboard(sections.join('\\n\\n'))
+      await copyTextToClipboard(sections.join('\n\n'))
       toast.success('Расписание и домашнее задание скопированы')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Не удалось скопировать дневник.')
