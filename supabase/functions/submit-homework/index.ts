@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -141,6 +142,13 @@ Deno.serve(async (request) => {
       console.error('Unable to create homework submission', error?.message)
       return json({ message: 'Не удалось сохранить задание. Попробуйте позже.' }, 500)
     }
+
+    await sendClassPush(admin, {
+      title: 'Новое ДЗ на проверку',
+      body: `${resolvedAuthorName}: ${subject}`,
+      url: '/homework',
+      tag: `pending-homework-${data.id}`,
+    }, undefined, 'moderation')
 
     return json({ id: data.id }, 201)
   } catch (error) {
