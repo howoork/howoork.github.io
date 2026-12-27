@@ -1,11 +1,10 @@
 import { corsHeaders, getServiceClient, json, sha256 } from '../_shared/http.ts'
 
-type FeedbackCategory = 'bug' | 'idea' | 'other'
 type FeedbackStatus = 'new' | 'resolved'
 
 async function isAdministrator(request: Request, admin: ReturnType<typeof getServiceClient>): Promise<boolean> {
   const authorization = request.headers.get('Authorization') ?? ''
-  const accessToken = authorization.replace(/^Bearer\\s+/i, '').trim()
+  const accessToken = authorization.replace(/^Bearer\s+/i, '').trim()
   if (!accessToken || accessToken === authorization) return false
 
   const { data: authData, error: authError } = await admin.auth.getUser(accessToken)
@@ -47,7 +46,7 @@ Deno.serve(async (request) => {
       const message = typeof body.message === 'string' ? body.message.trim() : ''
       const rawPath = typeof body.page_path === 'string' ? body.page_path : '/'
       const pagePath = rawPath.startsWith('/')
-        ? rawPath.replace(/[\\u0000-\\u001f]/g, '').slice(0, 250) || '/'
+        ? rawPath.replace(/[\u0000-\u001f]/g, '').slice(0, 250) || '/'
         : '/'
 
       if (category !== 'bug' && category !== 'idea' && category !== 'other') {
