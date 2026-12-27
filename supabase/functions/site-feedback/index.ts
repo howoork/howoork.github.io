@@ -1,4 +1,5 @@
 import { corsHeaders, getServiceClient, json, sha256 } from '../_shared/http.ts'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 type FeedbackStatus = 'new' | 'resolved'
 
@@ -87,6 +88,24 @@ Deno.serve(async (request) => {
       if (error || !data) {
         console.error('Unable to save site feedback', error?.message)
         return json({ message: 'Не удалось сохранить сообщение. Попробуй ещё раз.' }, 500)
+      }
+
+      try {
+        const categoryLabel = category === 'bug'
+          ? 'Ошибка на сайте'
+          : category === 'idea'
+            ? 'Предложение по улучшению'
+            : 'Сообщение с сайта'
+        await sendClassPush(admin, {
+          title: category === 'bug' ? 'Новая ошибка на сайте' : 'Новое сообщение с сайта',
+          body: `${categoryLabel}: ${message}`.slice(0, 180),
+          url: '/admin',
+          tag: `site-feedback-${data.id}`,
+        }, undefined, 'moderation')
+      } catch (pushError) {
+        // The feedback report is already saved; a push failure must not make
+        // the visitor submit the same report again.
+        console.error('Unable to send site feedback push', pushError instanceof Error ? pushError.message : pushError)
       }
 
       return json({ ok: true, id: data.id })
