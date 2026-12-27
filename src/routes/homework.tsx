@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { CalendarDays, RefreshCw, Search, Sparkles, Star, X } from 'lucide-react'
+import { CalendarDays, Copy, RefreshCw, Search, Sparkles, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ import {
   todayIso,
   type HomeworkItem,
 } from '@/lib/homework'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { cn } from '@/lib/utils'
 
 const AUTO_REFRESH_MS = 2 * 60 * 1000
@@ -177,6 +178,31 @@ function Home() {
   const nextDate = upcoming.map((i) => i.date!).sort()[0]
   const nextItems = nextDate ? upcoming.filter((i) => i.date === nextDate) : []
   const nextLeft = nextItems.filter((i) => !done[doneKey(i)]).length
+
+  async function copyDayHomework(date: string) {
+    const dayItems = items.filter((item) => item.date === date)
+    if (dayItems.length === 0) {
+      toast.error('На этот день нет заданий для копирования.')
+      return
+    }
+
+    const dateLabel = capitalize(dayFormat.format(new Date(date + 'T00:00:00.000Z')))
+    const taskLines = dayItems.map((item, index) => {
+      const task = item.task.trim()
+      const formattedTask = task
+        ? task.split('\\n').map((line) => `   ${line}`).join('\\n')
+        : '   Задание не указано'
+      return `${index + 1}. ${capitalize(item.subject)}\\n${formattedTask}`
+    })
+    const text = [`Домашнее задание — ${dateLabel}`, '', ...taskLines].join('\\n\\n')
+
+    try {
+      await copyTextToClipboard(text)
+      toast.success('Домашнее задание за день скопировано')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось скопировать домашнее задание.')
+    }
+  }
 
   return (
     <div className="paper flex min-h-screen flex-col">
@@ -360,16 +386,30 @@ function Home() {
                         : 'Без даты'}
                     </span>
                     {group.date && (
-                      <span
-                        className={cn(
-                          'rounded-full px-3 py-0.5 text-sm font-bold',
-                          group.date === nextDate
-                            ? 'bg-accent text-accent-foreground'
-                            : 'bg-secondary text-secondary-foreground',
-                        )}
-                      >
-                        {relativeDay(group.date, today)}
-                      </span>
+                      <>
+                        <span
+                          className={cn(
+                            'rounded-full px-3 py-0.5 text-sm font-bold',
+                            group.date === nextDate
+                              ? 'bg-accent text-accent-foreground'
+                              : 'bg-secondary text-secondary-foreground',
+                          )}
+                        >
+                          {relativeDay(group.date, today)}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 bg-card"
+                          onClick={() => void copyDayHomework(group.date!)}
+                          title="Скопировать всё домашнее задание на этот день"
+                          aria-label={`Скопировать всё домашнее задание на ${dayFormat.format(new Date(group.date + 'T00:00:00.000Z'))}`}
+                        >
+                          <Copy className="size-3.5" aria-hidden />
+                          Копировать
+                        </Button>
+                      </>
                     )}
                   </h2>
                   <ul className="mt-3 flex flex-col gap-3">
