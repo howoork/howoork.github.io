@@ -39,7 +39,7 @@ const ACHIEVEMENT_TIERS = [
   { at: 5, level: 1, title: 'Новичок', badge: '🥉' },
 ] as const
 
-export function achievementStats(completed: number, xp = completed * 5): AchievementStats {
+export function achievementStats(completed: number, xp = 0): AchievementStats {
   const safeCompleted = Math.max(0, Math.trunc(completed))
   const safeXp = Math.max(0, Math.trunc(xp))
   const current = ACHIEVEMENT_TIERS.find((tier) => safeXp >= tier.at) ?? {
@@ -81,7 +81,7 @@ export async function recordHomeworkCompletion(homeworkKey: string, completed: b
     headers: { ...headers(token), ...(completed ? { Prefer: 'resolution=ignore-duplicates,return=minimal' } : {}) },
     ...(completed ? { body: JSON.stringify({ user_id: account.id, homework_key: homeworkKey }) } : {}),
   })
-  if (!response.ok) throw await parseError(response, 'Не удалось сохранить очки опыта')
+  if (!response.ok) throw await parseError(response, 'Не удалось сохранить отметку о выполнении')
   notifyXpUpdated()
 }
 
@@ -95,7 +95,7 @@ export async function getAchievementStats(userId: string): Promise<AchievementSt
   if (!response.ok) throw await parseError(response, 'Не удалось загрузить достижения')
   const rows = await response.json() as Array<{ completed: number; xp: number }>
   const completed = rows[0]?.completed ?? 0
-  return achievementStats(completed, rows[0]?.xp ?? completed * 5)
+  return achievementStats(completed, rows[0]?.xp ?? 0)
 }
 
 export async function submitHomeworkErrorReport(input: {
