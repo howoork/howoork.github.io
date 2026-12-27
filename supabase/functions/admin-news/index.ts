@@ -137,6 +137,27 @@ Deno.serve(async (request) => {
       return json({ ok: true })
     }
 
+    if (body.action === 'pin') {
+      const id = typeof body.id === 'string' ? body.id : ''
+      const isPinned = body.is_pinned
+      if (!/^[0-9a-f-]{36}$/i.test(id) || typeof isPinned !== 'boolean') {
+        return json({ message: 'Неверные данные закрепления новости' }, 400)
+      }
+
+      const { data, error } = await admin
+        .from('news_submissions')
+        .update({ is_pinned: isPinned })
+        .eq('id', id)
+        .select('id')
+        .maybeSingle()
+      if (error) {
+        console.error('Unable to update news pin', error.message)
+        return json({ message: 'Не удалось изменить закрепление новости' }, 500)
+      }
+      if (!data) return json({ message: 'Новость не найдена' }, 404)
+      return json({ ok: true, is_pinned: isPinned })
+    }
+
     if (body.action === 'edit') {
       const id = typeof body.id === 'string' ? body.id : ''
       const authorName = typeof body.author_name === 'string' ? body.author_name.trim() : ''
