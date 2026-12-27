@@ -140,7 +140,7 @@ Deno.serve(async (request) => {
           title: 'Новая информация для класса',
           body: data.title,
           url: '/news',
-          tag: 'class-news',
+          tag: `news-${data.id}`,
         })
       }
       return json({ ok: true })
