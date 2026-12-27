@@ -117,7 +117,7 @@ Deno.serve(async (request) => {
         title: 'Новое домашнее задание',
         body: `${subject} — на ${dueDate}`,
         url: '/homework',
-        tag: 'class-homework',
+        tag: `homework-${data.id}`,
       })
       return json({ ok: true, item: data }, 201)
     }
