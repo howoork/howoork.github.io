@@ -75,7 +75,6 @@ export function SiteTabs() {
   const [notificationPreferences, setNotificationPreferences] = useState<PushNotificationPreferences>(DEFAULT_PUSH_PREFERENCES)
   const [notificationPreferencesLoading, setNotificationPreferencesLoading] = useState(false)
   const [notificationPreferencesSaving, setNotificationPreferencesSaving] = useState(false)
-  const [notificationDetailsOpen, setNotificationDetailsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [menuCollapsed, setMenuCollapsed] = useState(false)
   const [settingsReady, setSettingsReady] = useState(false)
@@ -376,7 +375,7 @@ export function SiteTabs() {
               <section
               id="appearance-settings"
               aria-label="Дополнительные настройки оформления"
-              className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
+              className="mt-3 max-h-[calc(100dvh-190px)] w-full max-w-2xl touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:max-h-none sm:overflow-visible sm:p-5"
             >
               <div className="mb-4 text-center">
                 <h2 className="text-base font-extrabold">Дополнительные настройки</h2>
@@ -458,21 +457,10 @@ export function SiteTabs() {
 
                 <div className="sm:col-span-2 rounded-xl border border-border bg-muted/40 p-2.5 sm:p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      aria-expanded={notificationDetailsOpen}
-                      aria-controls="notification-details"
-                      onClick={() => setNotificationDetailsOpen((open) => !open)}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-sm font-extrabold">Уведомления</span>
-                        <span className="block text-[11px] text-muted-foreground">Новые задания, новости и изменения расписания</span>
-                      </span>
-                      {notificationDetailsOpen
-                        ? <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                        : <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-                    </button>
+                    <div className="min-w-0 py-1">
+                      <h3 className="text-sm font-extrabold">Уведомления</h3>
+                      <p className="text-[11px] text-muted-foreground">Новые задания, новости и изменения расписания</p>
+                    </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
@@ -494,8 +482,7 @@ export function SiteTabs() {
                       </span>
                     </div>
                   </div>
-                  {notificationDetailsOpen && (
-                    <div id="notification-details" className="mt-3 space-y-3 border-t border-border/70 pt-3">
+                  <div id="notification-details" className="mt-3 space-y-3 border-t border-border/70 pt-3">
                       <p className="text-xs leading-relaxed text-muted-foreground">
                         Выбери, о каких событиях сайт будет присылать push-уведомления. Настройки сохраняются в аккаунте и действуют на всех твоих устройствах.
                       </p>
@@ -546,8 +533,7 @@ export function SiteTabs() {
                           Отправить тест
                         </button>
                       )}
-                    </div>
-                  )}
+                  </div>
                 </div>
               </div>
               </section>
