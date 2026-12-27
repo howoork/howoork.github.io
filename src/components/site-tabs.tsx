@@ -212,8 +212,6 @@ export function SiteTabs() {
             >
               {account?.avatar_url ? (
                 <img src={account.avatar_url} alt="" className="size-7 rounded-full object-cover" />
-              ) : account?.is_verified ? (
-                <BadgeCheck className="size-4 fill-sky-500 text-white" />
               ) : (
                 <UserRound className="size-4" aria-hidden />
               )}
