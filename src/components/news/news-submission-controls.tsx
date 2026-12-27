@@ -76,12 +76,16 @@ export function NewsSubmissionControls() {
     if (!saved.length || !isSupabaseConfigured()) return
     setLoadingStatuses(true)
     try {
+      const previouslyApproved = new Set(saved.filter((item) => item.status === 'approved').map((item) => item.id))
       const updates = await getTrackedNewsStatus(saved)
       const byId = new Map(updates.map((item) => [item.id, item]))
       const next = saved.map((item) => {
         const update = byId.get(item.id)
         return update ? { ...item, title: update.title, status: update.status, reviewedAt: update.reviewedAt } : item
       })
+      if (next.some((item) => item.status === 'approved' && !previouslyApproved.has(item.id))) {
+        notifyXpUpdated()
+      }
       setTracked(next)
       localStorage.setItem('news-submission-tracking-v1', JSON.stringify(next))
     } catch {
@@ -152,7 +156,6 @@ export function NewsSubmissionControls() {
         website,
         imageUrl,
       })
-      notifyXpUpdated()
       try {
         const next = saveTrackedNews({
           id: result.id,
@@ -196,7 +199,7 @@ export function NewsSubmissionControls() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>Предложить новость</DialogTitle>
-            <DialogDescription>Новость появится в общей ленте только после проверки администратором. Если ты вошёл в аккаунт, за предложение начисляется +10 XP.</DialogDescription>
+            <DialogDescription>Новость появится в общей ленте только после проверки администратором. Если ты вошёл в аккаунт, после публикации получишь +10 XP.</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
             <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3">
