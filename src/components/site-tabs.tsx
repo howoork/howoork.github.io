@@ -461,12 +461,21 @@ export function SiteTabs() {
                       <h3 className="text-sm font-extrabold">Уведомления</h3>
                       <p className="text-[11px] text-muted-foreground">Новые задания, новости и изменения расписания</p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="max-w-[124px] text-left text-[11px] font-bold leading-tight text-muted-foreground">
+                        {notificationBusy
+                          ? notificationsEnabled
+                            ? 'Уведомления выключаются…'
+                            : 'Уведомления включаются…'
+                          : notificationsEnabled
+                            ? 'Вкл.'
+                            : 'Выкл.'}
+                      </span>
                       <button
                         type="button"
                         role="switch"
                         aria-checked={notificationsEnabled}
-                        aria-label="Включить уведомления"
+                        aria-label={notificationsEnabled ? 'Выключить уведомления' : 'Включить уведомления'}
                         disabled={notificationBusy}
                         onClick={() => void toggleSiteNotifications()}
                         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 ${
@@ -477,9 +486,6 @@ export function SiteTabs() {
                           notificationsEnabled ? 'translate-x-6' : 'translate-x-1'
                         }`} />
                       </button>
-                      <span className="min-w-16 text-right text-[11px] font-bold text-muted-foreground">
-                        {notificationBusy ? '…' : notificationsEnabled ? 'Вкл.' : 'Выкл.'}
-                      </span>
                     </div>
                   </div>
                   <div id="notification-details" className="mt-3 space-y-3 border-t border-border/70 pt-3">
