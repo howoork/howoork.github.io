@@ -339,7 +339,6 @@ export function SiteTabs() {
               </section>
             </div>
           )}
-        </div>
       </div>
 
       {/* This is the only visible part when the whole menu is collapsed. */}
