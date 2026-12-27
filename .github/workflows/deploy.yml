@@ -4,7 +4,7 @@ on:
     branches: [main, master]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -27,6 +27,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build
+      # Keep the branch-root Pages source usable too. Some Pages setups serve
+      # main:/ directly instead of consuming the Actions artifact.
+      - name: Sync the built website to the branch root
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -a dist/. .
+          git add index.html 404.html assets admin homework news diary account sw.js site.webmanifest favicon.svg favicon.png favicon.ico favicon-32.png favicon-512.png apple-touch-icon.png icon-192.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish compiled website to branch root"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
