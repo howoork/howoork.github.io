@@ -6,6 +6,7 @@ import { NotFoundPage } from '@/components/error-pages'
 import { SiteTabs } from '@/components/site-tabs'
 import { CookieConsent } from '@/components/cookie-consent'
 import { BackToTop } from '@/components/back-to-top'
+import { SiteFeedback } from '@/components/site-feedback'
 
 import '../styles.css'
 
@@ -78,6 +79,7 @@ function RootLayout() {
       <Toaster />
       <CookieConsent />
       <BackToTop />
+      <SiteFeedback />
     </TooltipProvider>
   )
 }
