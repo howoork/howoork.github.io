@@ -1,206 +1,154 @@
-import { getHomework } from '@/lib/homework.functions'
-import { getNews } from '@/lib/news.functions'
-import { getSchoolTimetable } from '@/lib/school-timetable'
+import { getSignedInAccount } from '@/lib/accounts'
+import { getAdminAccessToken } from '@/lib/submissions'
 
-const SNAPSHOT_KEY = 'site-notification-snapshot-v1'
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
+const SERVICE_WORKER_SCOPE = import.meta.env.BASE_URL || '/'
+const VAPID_PUBLIC_KEY = 'BGQLto7c7zD5O1cIwX4Wd-inGwaRqOmyXDRFbskqzkpD7kvNSy2u7UwUqy0uFh3sRb2Zxs1gb-0POeHkKcdPqiY'
 
-type Snapshot = {
-  homework: string[] | null
-  news: string[] | null
-  timetable: string | null
-}
-
-export type SiteNotification = {
-  title: string
-  body: string
-  url: string
-  tag: string
-}
-
-function homeworkKey(item: {
-  id: string
-  subject: string
-  date: string | null
-  rawDate: string
-  task: string
-  source?: string
-}): string {
-  if (item.source === 'student') return `student:${item.id}`
-  return [item.subject, item.date ?? item.rawDate, item.task].join('|')
-}
-
-function newsKey(item: {
-  id: string
-  date: string | null
-  rawDate: string
-  type: string
-  title: string
-  text: string
-  link: string
-  source?: string
-}): string {
-  if (item.source === 'student') return `student:${item.id}`
-  return [item.date ?? item.rawDate, item.type, item.title, item.text, item.link].join('|')
-}
-
-async function collectSnapshot(): Promise<Snapshot> {
-  const [homework, news, timetable] = await Promise.all([
-    getHomework().then(({ items }) => items.map(homeworkKey).sort()).catch(() => null),
-    getNews().then(({ items }) => items.map(newsKey).sort()).catch(() => null),
-    getSchoolTimetable()
-      .then((lessons) =>
-        JSON.stringify(
-          lessons
-            .map((lesson) => ({
-              weekday: lesson.weekday,
-              lesson_number: lesson.lesson_number,
-              subject: lesson.subject,
-              starts_at: lesson.starts_at,
-              ends_at: lesson.ends_at,
-              classroom: lesson.classroom,
-            }))
-            .sort((a, b) => a.weekday - b.weekday || a.lesson_number - b.lesson_number),
-        ),
-      )
-      .catch(() => null),
-  ])
-
-  return { homework, news, timetable }
-}
-
-function readSnapshot(): Snapshot | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) ?? 'null') as Snapshot | null
-    if (!value || typeof value !== 'object') return null
-    return {
-      homework: Array.isArray(value.homework) ? value.homework.filter((item): item is string => typeof item === 'string') : null,
-      news: Array.isArray(value.news) ? value.news.filter((item): item is string => typeof item === 'string') : null,
-      timetable: typeof value.timetable === 'string' ? value.timetable : null,
-    }
-  } catch {
-    return null
+type PushSubscriptionPayload = {
+  endpoint: string
+  expirationTime: number | null
+  keys: {
+    p256dh: string
+    auth: string
   }
 }
 
-function saveSnapshot(next: Snapshot, previous: Snapshot | null = null): void {
-  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-    homework: next.homework ?? previous?.homework ?? null,
-    news: next.news ?? previous?.news ?? null,
-    timetable: next.timetable ?? previous?.timetable ?? null,
-  } satisfies Snapshot))
-}
-
-/** Save a starting point when the visitor explicitly enables notifications. */
-export async function primeSiteNotificationBaseline(): Promise<void> {
-  const snapshot = await collectSnapshot()
-  if (snapshot.homework === null && snapshot.news === null && snapshot.timetable === null) {
-    throw new Error('Не удалось загрузить данные сайта для запуска уведомлений. Попробуй ещё раз.')
+async function pushRequest<T>(body: Record<string, unknown>): Promise<T> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error('Подключение уведомлений пока не настроено.')
   }
-  saveSnapshot(snapshot)
-}
-
-/** Compare public class data with the last visit and return only newly appeared items. */
-export async function checkForSiteUpdates(): Promise<SiteNotification[]> {
-  const previous = readSnapshot()
-  const current = await collectSnapshot()
-
-  if (!previous) {
-    saveSnapshot(current)
-    return []
+  if (!getSignedInAccount()) {
+    throw new Error('Чтобы получать уведомления на телефоне и компьютере, сначала войди в аккаунт.')
   }
 
-  const notifications: SiteNotification[] = []
+  const accessToken = await getAdminAccessToken()
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/web-push`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  })
 
-  if (previous.homework && current.homework) {
-    const oldKeys = new Set(previous.homework)
-    const added = current.homework.filter((key) => !oldKeys.has(key))
-    if (added.length > 0) {
-      const currentItems = await getHomework().then(({ items }) => items).catch(() => [])
-      const addedSet = new Set(added)
-      const subjects = [...new Set(
-        currentItems
-          .filter((item) => addedSet.has(homeworkKey(item)))
-          .map((item) => item.subject),
-      )]
-      const subjectText = subjects.slice(0, 3).join(', ')
-      notifications.push({
-        title: 'Новое домашнее задание',
-        body: `Добавлено заданий: ${added.length}.${subjectText ? ` Предметы: ${subjectText}.` : ''}`,
-        url: '/homework',
-        tag: 'class-homework',
-      })
-    }
-  }
-
-  if (previous.news && current.news) {
-    const oldKeys = new Set(previous.news)
-    const added = current.news.filter((key) => !oldKeys.has(key))
-    if (added.length > 0) {
-      const currentNews = await getNews().then(({ items }) => items).catch(() => [])
-      const addedSet = new Set(added)
-      const newest = currentNews.find((item) => addedSet.has(newsKey(item)))
-      notifications.push({
-        title: 'Новая информация для класса',
-        body: newest?.title ?? `Опубликовано новых сообщений: ${added.length}.`,
-        url: '/news',
-        tag: 'class-news',
-      })
-    }
-  }
-
-  if (previous.timetable !== null && current.timetable !== null && previous.timetable !== current.timetable) {
-    notifications.push({
-      title: 'Расписание изменилось',
-      body: 'Администратор обновил расписание уроков. Загляни в дневник.',
-      url: '/diary',
-      tag: 'class-timetable',
-    })
-  }
-
-  saveSnapshot(current, previous)
-  return notifications
-}
-
-export async function registerSiteNotificationWorker(): Promise<void> {
-  if (!('serviceWorker' in navigator)) return
-  try {
-    await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
-      scope: import.meta.env.BASE_URL,
-    })
-  } catch {
-    // The regular Notification API remains a fallback on browsers without service workers.
-  }
-}
-
-export async function showSiteNotification(notification: SiteNotification): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
-    return false
-  }
-
-  const options: NotificationOptions = {
-    body: notification.body,
-    icon: `${import.meta.env.BASE_URL}icon-192.png`,
-    badge: `${import.meta.env.BASE_URL}favicon-32.png`,
-    tag: notification.tag,
-    data: { url: notification.url },
-  }
-
-  if ('serviceWorker' in navigator) {
+  if (!response.ok) {
     try {
-      const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL)
-      if (registration) {
-        await registration.showNotification(notification.title, options)
-        return true
-      }
-    } catch {
-      // Fall back to a page notification below.
+      const result = await response.json() as { message?: string; error?: string }
+      throw new Error(result.message || result.error || 'Не удалось настроить push-уведомления.')
+    } catch (error) {
+      if (error instanceof Error && error.message !== 'Unexpected end of JSON input') throw error
+      throw new Error('Не удалось настроить push-уведомления.')
     }
   }
 
-  try {
-    new Notification(notification.title, options)
-    return true
-  } catch {
-    return false
+  return await response.json() as T
+}
+
+function decodeApplicationServerKey(value: string): Uint8Array {
+  const padding = '='.repeat((4 - (value.length % 4)) % 4)
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = atob(base64)
+  const output = new Uint8Array(raw.length)
+  for (let index = 0; index < raw.length; index += 1) {
+    output[index] = raw.charCodeAt(index)
   }
+  return output
+}
+
+function serializeSubscription(subscription: PushSubscription): PushSubscriptionPayload {
+  const json = subscription.toJSON()
+  if (!subscription.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    throw new Error('Браузер вернул неполную push-подписку. Попробуй обновить страницу.')
+  }
+  return {
+    endpoint: subscription.endpoint,
+    expirationTime: subscription.expirationTime,
+    keys: {
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    },
+  }
+}
+
+async function getServiceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    throw new Error('Этот браузер не поддерживает фоновые push-уведомления.')
+  }
+  const registration = await navigator.serviceWorker.register(`${SERVICE_WORKER_SCOPE}sw.js`, {
+    scope: SERVICE_WORKER_SCOPE,
+    updateViaCache: 'none',
+  })
+  await navigator.serviceWorker.ready
+  return registration
+}
+
+export async function enablePushNotifications(): Promise<void> {
+  if (!('Notification' in window)) {
+    throw new Error('Этот браузер не поддерживает уведомления.')
+  }
+
+  const registration = await getServiceWorkerRegistration()
+  const permission = Notification.permission === 'granted'
+    ? 'granted'
+    : await Notification.requestPermission()
+  if (permission !== 'granted') {
+    throw new Error(permission === 'denied'
+      ? 'Разреши уведомления для сайта в настройках браузера.'
+      : 'Разрешение на уведомления не получено.')
+  }
+
+  const existing = await registration.pushManager.getSubscription()
+  const subscription = existing ?? await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: decodeApplicationServerKey(VAPID_PUBLIC_KEY),
+  })
+
+  try {
+    await pushRequest<{ ok: boolean }>({
+      action: 'subscribe',
+      subscription: serializeSubscription(subscription),
+    })
+  } catch (error) {
+    if (!existing) await subscription.unsubscribe().catch(() => false)
+    throw error
+  }
+}
+
+export async function restorePushSubscription(): Promise<boolean> {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !getSignedInAccount()) return false
+
+  const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE)
+  const subscription = await registration?.pushManager.getSubscription()
+  if (!subscription) return false
+
+  await pushRequest<{ ok: boolean }>({
+    action: 'subscribe',
+    subscription: serializeSubscription(subscription),
+  })
+  return true
+}
+
+export async function disablePushNotifications(): Promise<void> {
+  if (!('serviceWorker' in navigator)) return
+  const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE)
+  const subscription = await registration?.pushManager.getSubscription()
+  if (!subscription) return
+
+  try {
+    await pushRequest<{ ok: boolean }>({
+      action: 'unsubscribe',
+      endpoint: subscription.endpoint,
+    })
+  } finally {
+    await subscription.unsubscribe().catch(() => false)
+  }
+}
+
+export async function sendTestPushNotification(): Promise<void> {
+  await pushRequest<{ ok: boolean }>({ action: 'test' })
 }
