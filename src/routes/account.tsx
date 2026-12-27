@@ -205,7 +205,7 @@ function AccountPage() {
                   <Camera className="size-4" />{savingAvatar ? 'Загружаем…' : 'Изменить аватар'}
                 </Label>
                 <input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={savingAvatar} onChange={(event) => { void onAvatarChange(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} />
-                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG или WEBP · до 2 МБ.</p>
+                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG или WEBP · до 4 МБ.</p>
               </div>
             </section>
 
