@@ -34,6 +34,7 @@ export function SiteFeedback() {
     if (!nextOpen && sending) return
     setOpen(nextOpen)
     if (!nextOpen) {
+      setExpanded(false)
       setSent(false)
       setMessage('')
       setWebsite('')
@@ -78,12 +79,17 @@ export function SiteFeedback() {
           }
           setOpen(true)
         }}
-        className={`fixed bottom-4 left-4 z-40 h-11 rounded-full border bg-card/95 shadow-lg backdrop-blur transition-all duration-300 hover:-translate-y-0.5 sm:bottom-5 sm:left-5 ${expanded ? 'max-w-[calc(100vw-2rem)] gap-2 px-4' : 'w-11 justify-center px-0'}`}
+        className={`fixed bottom-4 left-4 z-40 h-11 overflow-hidden rounded-full border bg-card/95 shadow-lg backdrop-blur transition-[width,padding] duration-300 hover:-translate-y-0.5 motion-reduce:transition-none sm:bottom-5 sm:left-5 ${expanded ? 'w-auto gap-2 px-4' : 'w-11 gap-0 p-0'}`}
         aria-label={expanded ? 'Открыть форму сообщения об ошибке' : 'Развернуть кнопку сообщения об ошибке'}
         aria-expanded={expanded}
       >
         <Bug className="size-4 shrink-0" aria-hidden />
-        <span className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${expanded ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'}`}>Сообщить об ошибке</span>
+        <span
+          aria-hidden={!expanded}
+          className={`min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 motion-reduce:transition-none ${expanded ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'}`}
+        >
+          Сообщить об ошибке
+        </span>
       </Button>
 
       <Dialog open={open} onOpenChange={closeDialog}>
