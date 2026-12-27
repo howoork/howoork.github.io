@@ -375,7 +375,7 @@ export function SiteTabs() {
               <section
               id="appearance-settings"
               aria-label="Дополнительные настройки оформления"
-              className="mt-3 max-h-[calc(100dvh-190px)] w-full max-w-2xl touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:max-h-none sm:overflow-visible sm:p-5"
+              className="mt-3 max-h-[calc(100dvh_-_190px)] w-full max-w-2xl touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:max-h-none sm:overflow-visible sm:p-5"
             >
               <div className="mb-4 text-center">
                 <h2 className="text-base font-extrabold">Дополнительные настройки</h2>
