@@ -86,6 +86,7 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
     if (!saved.length || !isSupabaseConfigured()) return
     setLoadingStatuses(true)
     try {
+      const previouslyApproved = new Set(saved.filter((item) => item.status === 'approved').map((item) => item.id))
       const updates = await getTrackedSubmissions(saved)
       const byId = new Map(updates.map((item) => [item.id, item]))
       const next = saved.map((item) => {
@@ -94,6 +95,9 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
           ? { ...item, status: update.status, reviewedAt: update.reviewedAt }
           : item
       })
+      if (next.some((item) => item.status === 'approved' && !previouslyApproved.has(item.id))) {
+        notifyXpUpdated()
+      }
       setTracked(next)
       // Preserve the private tracking token while storing the latest status snapshot.
       localStorage.setItem('homework-submission-tracking-v1', JSON.stringify(next))
@@ -138,7 +142,6 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
         trackingToken,
         website,
       })
-      notifyXpUpdated()
       try {
         const saved = saveTrackedSubmission({
           id: result.id,
@@ -184,7 +187,7 @@ export function SubmissionControls({ subjects, today }: { subjects: string[]; to
           <DialogHeader>
             <DialogTitle>Предложить домашнее задание</DialogTitle>
             <DialogDescription>
-              Предлагать домашнее задание могут только пользователи с аккаунтом. Каждое отправленное задание будет связано с твоим профилем и принесёт +10 XP.
+              Предлагать домашнее задание могут только пользователи с аккаунтом. Если администратор опубликует твоё задание, ты получишь +15 XP.
             </DialogDescription>
           </DialogHeader>
           {!account ? (
