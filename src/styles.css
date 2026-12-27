@@ -828,7 +828,7 @@ code {
 }
 
 
-/* Admin navigation: roomy touch targets and all five tabs on one desktop row. */
+/* Admin navigation: roomy touch targets; six tabs wrap neatly on small screens. */
 .admin-content-tabs-list {
   display: grid !important;
   width: 100% !important;
@@ -870,7 +870,7 @@ code {
     height: 3.5rem !important;
     min-height: 3.5rem;
     max-width: 100%;
-    grid-template-columns: repeat(5, max-content);
+    grid-template-columns: repeat(6, max-content);
     gap: 0;
   }
 
