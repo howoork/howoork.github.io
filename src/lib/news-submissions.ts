@@ -305,6 +305,10 @@ export async function reviewNews(id: string, status: 'approved' | 'rejected'): P
   await callAdminEndpoint('admin-news', { action: 'review', id, status })
 }
 
+export async function setNewsPinned(id: string, isPinned: boolean): Promise<void> {
+  await callAdminEndpoint('admin-news', { action: 'pin', id, is_pinned: isPinned })
+}
+
 export async function editNews(
   id: string,
   values: {
