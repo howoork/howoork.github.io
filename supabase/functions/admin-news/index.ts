@@ -1,4 +1,5 @@
 import { getServiceClient, isIsoDate, json, corsHeaders } from '../_shared/http.ts'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 function newsImageObjectPath(value: string): string | null {
   try {
@@ -127,13 +128,21 @@ Deno.serve(async (request) => {
         .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: authData.user.id })
         .eq('id', id)
         .eq('status', 'pending')
-        .select('id')
+        .select('id, title')
         .maybeSingle()
       if (error) {
         console.error('Unable to review news', error.message)
         return json({ message: 'Не удалось сохранить решение' }, 500)
       }
       if (!data) return json({ message: 'Новость уже проверена или не найдена' }, 409)
+      if (status === 'approved') {
+        await sendClassPush(admin, {
+          title: 'Новая информация для класса',
+          body: data.title,
+          url: '/news',
+          tag: 'class-news',
+        })
+      }
       return json({ ok: true })
     }
 
@@ -214,13 +223,21 @@ Deno.serve(async (request) => {
         .from('news_submissions')
         .update(updates)
         .eq('id', id)
-        .select('id')
+        .select('id, status, title')
         .maybeSingle()
       if (error) {
         console.error('Unable to edit news', error.message)
         return json({ message: 'Не удалось сохранить изменения' }, 500)
       }
       if (!data) return json({ message: 'Новость не найдена' }, 404)
+      if (data.status === 'approved') {
+        await sendClassPush(admin, {
+          title: 'Новость обновлена',
+          body: data.title,
+          url: '/news',
+          tag: 'class-news',
+        })
+      }
       return json({ ok: true })
     }
 
