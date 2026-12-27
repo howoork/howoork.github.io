@@ -219,8 +219,8 @@ export async function uploadProfileAvatar(file: File): Promise<AccountProfile> {
   }
   const extension = extensions[file.type]
   if (!extension) throw new Error('Выбери аватар в формате JPG, PNG или WEBP.')
-  if (file.size === 0 || file.size > 2 * 1024 * 1024) {
-    throw new Error('Размер аватара не должен превышать 2 МБ.')
+  if (file.size === 0 || file.size > 4 * 1024 * 1024) {
+    throw new Error('Размер аватара не должен превышать 4 МБ.')
   }
   const token = await getAdminAccessToken()
   const objectPath = `${account.id}/avatar.${extension}`
