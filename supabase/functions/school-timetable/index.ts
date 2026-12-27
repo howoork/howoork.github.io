@@ -127,7 +127,7 @@ Deno.serve(async (request) => {
           body: `${dayNames[weekday]} · урок ${lessonNumber}: ${subject}`,
           url: '/diary',
           tag: 'class-timetable',
-        })
+        }, undefined, 'timetable')
       }
       return json({ ok: true, item: data })
     }
@@ -165,7 +165,7 @@ Deno.serve(async (request) => {
       body: `Удалён урок ${removedLesson.lesson_number}: ${removedLesson.subject}.`,
       url: '/diary',
       tag: 'class-timetable',
-    })
+    }, undefined, 'timetable')
     return json({ ok: true })
   } catch (error) {
     console.error('school-timetable failed', error instanceof Error ? error.message : error)
