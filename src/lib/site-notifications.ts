@@ -90,8 +90,11 @@ export async function enablePushNotifications(): Promise<void> {
   if (!('Notification' in window)) {
     throw new Error('Этот браузер не поддерживает уведомления.')
   }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    throw new Error('Этот браузер не поддерживает фоновые push-уведомления.')
+  }
 
-  const registration = await getServiceWorkerRegistration()
+  // Ask for permission immediately from the user's click, before asynchronous setup.
   const permission = Notification.permission === 'granted'
     ? 'granted'
     : await Notification.requestPermission()
@@ -101,6 +104,7 @@ export async function enablePushNotifications(): Promise<void> {
       : 'Разрешение на уведомления не получено.')
   }
 
+  const registration = await getServiceWorkerRegistration()
   const existing = await registration.pushManager.getSubscription()
   const subscription = existing ?? await registration.pushManager.subscribe({
     userVisibleOnly: true,
