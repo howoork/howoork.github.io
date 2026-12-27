@@ -23,6 +23,7 @@ const CATEGORY_LABELS: Record<SiteFeedbackCategory, string> = {
 
 export function SiteFeedback() {
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [category, setCategory] = useState<SiteFeedbackCategory>('bug')
   const [message, setMessage] = useState('')
   const [website, setWebsite] = useState('')
@@ -70,12 +71,19 @@ export function SiteFeedback() {
       <Button
         type="button"
         variant="outline"
-        onClick={() => setOpen(true)}
-        className="fixed bottom-4 left-4 z-40 h-11 max-w-[calc(100vw-2rem)] rounded-full border bg-card/95 px-4 shadow-lg backdrop-blur transition-transform hover:-translate-y-0.5 sm:bottom-5 sm:left-5"
-        aria-label="Сообщить об ошибке или предложить улучшение"
+        onClick={() => {
+          if (!expanded) {
+            setExpanded(true)
+            return
+          }
+          setOpen(true)
+        }}
+        className={`fixed bottom-4 left-4 z-40 h-11 rounded-full border bg-card/95 shadow-lg backdrop-blur transition-all duration-300 hover:-translate-y-0.5 sm:bottom-5 sm:left-5 ${expanded ? 'max-w-[calc(100vw-2rem)] gap-2 px-4' : 'w-11 justify-center px-0'}`}
+        aria-label={expanded ? 'Открыть форму сообщения об ошибке' : 'Развернуть кнопку сообщения об ошибке'}
+        aria-expanded={expanded}
       >
-        <Bug className="size-4" aria-hidden />
-        <span>Сообщить об ошибке</span>
+        <Bug className="size-4 shrink-0" aria-hidden />
+        <span className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${expanded ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'}`}>Сообщить об ошибке</span>
       </Button>
 
       <Dialog open={open} onOpenChange={closeDialog}>
