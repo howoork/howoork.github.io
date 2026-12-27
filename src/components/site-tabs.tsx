@@ -517,7 +517,7 @@ export function SiteTabs() {
                         {account?.is_admin && (
                           <PreferenceSwitch
                             label="Заявки на проверку"
-                            description="Уведомлять, когда ученики отправляют ДЗ или новости на модерацию. По умолчанию выключено."
+                            description="Уведомлять о новых ДЗ, новостях и сообщениях об ошибках или предложениях. По умолчанию выключено."
                             checked={notificationPreferences.moderationSubmissions}
                             disabled={notificationPreferencesLoading || notificationPreferencesSaving}
                             onChange={(checked) => void changeNotificationPreference('moderationSubmissions', checked)}
