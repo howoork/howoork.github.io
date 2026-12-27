@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
     icon: new URL('/icon-192.png', self.location.origin).href,
     badge: new URL('/favicon-32.png', self.location.origin).href,
     tag: typeof payload.tag === 'string' ? payload.tag : 'class-update',
-    renotify: true,
+    renotify: false,
     data: {
       url: typeof payload.url === 'string' ? payload.url : '/',
     },
