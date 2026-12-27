@@ -10,11 +10,9 @@ import {
   House,
   CalendarDays,
   Info,
-  Moon,
   NotebookPen,
   Settings2,
   Star,
-  Sun,
   UserRound,
   BadgeCheck,
   type LucideIcon,
@@ -28,7 +26,6 @@ const TABS: Array<{ to: '/' | '/homework' | '/diary' | '/news'; label: string; i
 ]
 
 type ThemeMode = 'light' | 'dark' | 'system'
-type ResolvedTheme = 'light' | 'dark'
 type AccentColor = 'blue' | 'green' | 'purple' | 'orange'
 type TextSize = 'small' | 'normal' | 'large'
 
@@ -54,10 +51,9 @@ function isTextSize(value: unknown): value is TextSize {
   return value === 'small' || value === 'normal' || value === 'large'
 }
 
-/** Tab bar, theme switch and expandable appearance settings. */
+/** Tab bar with account shortcuts and expandable appearance settings. */
 export function SiteTabs() {
   const [themeMode, setThemeMode] = useState<ThemeMode>('light')
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light')
   const [accentColor, setAccentColor] = useState<AccentColor>('blue')
   const [textSize, setTextSize] = useState<TextSize>('normal')
   const [compactMode, setCompactMode] = useState(false)
@@ -146,7 +142,6 @@ export function SiteTabs() {
       root.dataset.textSize = textSize
       root.classList.toggle('compact-mode', compactMode)
       root.classList.toggle('reduce-site-motion', !animationsEnabled)
-      setResolvedTheme(nextTheme)
     }
 
     applySettings()
@@ -234,6 +229,21 @@ export function SiteTabs() {
             >
               <Star className="size-4" aria-hidden />
             </Link>
+            <button
+              type="button"
+              aria-label="Дополнительные настройки оформления"
+              aria-expanded={settingsOpen}
+              aria-controls="appearance-settings"
+              title="Настройки оформления"
+              onClick={() => setSettingsOpen((open) => !open)}
+              className={`inline-flex size-10 shrink-0 self-center items-center justify-center rounded-full border border-border bg-card shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-11 ${
+                settingsOpen
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:text-primary'
+              }`}
+            >
+              <Settings2 className="size-4" aria-hidden />
+            </button>
           </div>
         </nav>
 
@@ -241,57 +251,9 @@ export function SiteTabs() {
           <AppInstall />
         </div>
 
-        <div className="mx-auto flex max-w-content flex-col items-center px-2 pb-2 sm:px-6">
-          <div
-            role="group"
-            aria-label="Тема оформления"
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-sm"
-          >
-            <button
-              type="button"
-              aria-pressed={resolvedTheme === 'light'}
-              onClick={() => setThemeMode('light')}
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-                resolvedTheme === 'light'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <Sun className="size-4" aria-hidden />
-              Светлая
-            </button>
-            <button
-              type="button"
-              aria-pressed={resolvedTheme === 'dark'}
-              onClick={() => setThemeMode('dark')}
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-4 sm:text-sm ${
-                resolvedTheme === 'dark'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <Moon className="size-4" aria-hidden />
-              Тёмная
-            </button>
-            <button
-              type="button"
-              aria-label="Дополнительные настройки оформления"
-              aria-expanded={settingsOpen}
-              aria-controls="appearance-settings"
-              title="Дополнительные настройки"
-              onClick={() => setSettingsOpen((open) => !open)}
-              className={`ml-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                settingsOpen
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <Settings2 className="size-4" aria-hidden />
-            </button>
-          </div>
-
           {settingsOpen && (
-            <section
+            <div className="mx-auto flex max-w-content justify-center px-2 pb-2 sm:px-6">
+              <section
               id="appearance-settings"
               aria-label="Дополнительные настройки оформления"
               className="mt-3 w-full max-w-2xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:p-5"
@@ -374,7 +336,8 @@ export function SiteTabs() {
                   />
                 </div>
               </div>
-            </section>
+              </section>
+            </div>
           )}
         </div>
       </div>
