@@ -7,7 +7,7 @@ const VAPID_SUBJECT = 'https://howoork.github.io/'
 export type ClassPushPayload = {
   title: string
   body: string
-  url: '/homework' | '/news' | '/diary'
+  url: '/homework' | '/news' | '/diary' | '/admin'
   tag: string
 }
 
