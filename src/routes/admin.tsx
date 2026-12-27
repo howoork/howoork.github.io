@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BadgeCheck, BookOpen, Bug, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { BadgeCheck, BookOpen, Bug, CalendarDays, Check, History, KeyRound, LogOut, Newspaper, Pencil, Pin, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -45,6 +45,7 @@ import {
   signInAccount,
   type AdminAccount,
 } from '@/lib/accounts'
+import { TimetableManager } from '@/components/admin/timetable-manager'
 import {
   deleteSiteFeedback,
   getAdminSiteFeedback,
@@ -81,7 +82,7 @@ function formatDateTime(value: string): string {
 }
 
 type AdminList = 'pending' | 'approved'
-type AdminContent = 'homework' | 'news' | 'updates' | 'users' | 'feedback'
+type AdminContent = 'homework' | 'news' | 'updates' | 'users' | 'feedback' | 'timetable'
 
 function AdminPage() {
   const [username, setUsername] = useState('')
@@ -128,7 +129,9 @@ function AdminPage() {
     setLoading(true)
     setError('')
     try {
-      if (content === 'feedback') {
+      if (content === 'timetable') {
+        // The timetable editor loads its own public schedule and handles its saves.
+      } else if (content === 'feedback') {
         const feedback = await getAdminSiteFeedback()
         setFeedbackItems(feedback)
       } else if (content === 'users') {
@@ -193,7 +196,7 @@ function AdminPage() {
   }
 
   async function onChangeContent(value: string) {
-    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users' && value !== 'feedback') return
+    if (value !== 'homework' && value !== 'news' && value !== 'updates' && value !== 'users' && value !== 'feedback' && value !== 'timetable') return
     setActiveContent(value)
     await loadQueue(activeList, value)
   }
@@ -531,7 +534,9 @@ function AdminPage() {
     toast.success('Вы вышли из панели модерации')
   }
 
-  const pageTitle = activeContent === 'feedback'
+  const pageTitle = activeContent === 'timetable'
+    ? 'Расписание уроков'
+    : activeContent === 'feedback'
     ? 'Сообщения посетителей'
     : activeContent === 'users'
     ? 'Управление аккаунтами'
@@ -555,7 +560,7 @@ function AdminPage() {
           <div className="min-w-0">
             <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Управление сайтом</p>
             <h1 className="font-display text-2xl font-bold leading-tight text-primary sm:text-3xl">Панель администратора</h1>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Домашние задания, новости, аккаунты и сообщения</p>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Домашние задания, новости, расписание, аккаунты и сообщения</p>
           </div>
           {signedIn && (
             <div className="flex shrink-0 items-center gap-1.5">
@@ -603,7 +608,7 @@ function AdminPage() {
         ) : (
           <main className="min-w-0">
             <Tabs value={activeContent} onValueChange={(value) => void onChangeContent(value)}>
-              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-5 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
+              <TabsList className="admin-content-tabs-list grid h-auto w-full grid-cols-6 gap-1 p-1 sm:inline-grid sm:w-auto sm:gap-0 sm:p-[3px]">
                 <TabsTrigger value="homework" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <BookOpen className="size-4" />
                   <span className="sm:hidden">ДЗ</span>
@@ -612,6 +617,10 @@ function AdminPage() {
                 <TabsTrigger value="news" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <Newspaper className="size-4" />
                   <span>Новости</span>
+                </TabsTrigger>
+                <TabsTrigger value="timetable" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
+                  <CalendarDays className="size-4" />
+                  <span>Расписание</span>
                 </TabsTrigger>
                 <TabsTrigger value="feedback" className="admin-content-tabs-trigger min-w-0 whitespace-normal">
                   <Bug className="size-4" />
@@ -629,7 +638,9 @@ function AdminPage() {
               </TabsList>
             </Tabs>
 
-            {activeContent === 'feedback' ? (
+            {activeContent === 'timetable' ? (
+              <TimetableManager />
+            ) : activeContent === 'feedback' ? (
               <section className="mt-5 space-y-4">
                 <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2">
