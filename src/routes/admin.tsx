@@ -27,6 +27,7 @@ import {
   getAdminNewsQueue,
   removeNewsImage,
   reviewNews,
+  setNewsPinned,
   uploadNewsImage,
   type AdminNewsSubmission,
 } from '@/lib/news-submissions'
@@ -343,16 +344,7 @@ function AdminPage() {
     const isPinned = !Boolean(item.is_pinned)
     setBusyId(item.id)
     try {
-      await editNews(item.id, {
-        author_name: item.author_name,
-        news_date: item.news_date,
-        type: item.type,
-        title: item.title,
-        body: item.body,
-        link: item.link ?? '',
-        image_url: item.image_url ?? null,
-        is_pinned: isPinned,
-      })
+      await setNewsPinned(item.id, isPinned)
       setNewsItems((current) => current.map((entry) => entry.id === item.id
         ? { ...entry, is_pinned: isPinned }
         : entry))
@@ -842,7 +834,7 @@ function AdminPage() {
                         <p className="text-xs text-muted-foreground">JPG, PNG, WEBP или GIF · до 5 МБ.</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => void onTogglePinNews(item)} disabled={busyId === item.id}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => void onTogglePinNews(item)} disabled={busyId === item.id}>
                         <Pin />{item.is_pinned ? 'Открепить' : 'Закрепить'}
                       </Button>
                       {activeList === 'pending' && (
