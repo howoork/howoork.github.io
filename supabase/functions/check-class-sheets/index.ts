@@ -88,10 +88,11 @@ async function checkSource(
   if (updateError) throw updateError
   if (!updated) return { changed: false, delivered: 0 }
 
+  const category = sourceKey === 'homework_sheet' ? 'homework' : 'news'
   const delivered = await sendClassPush(admin, {
     ...notification,
     tag: `${notification.tag}-${hash.slice(0, 12)}`,
-  })
+  }, undefined, category)
   return { changed: true, delivered }
 }
 
