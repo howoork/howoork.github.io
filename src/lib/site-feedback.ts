@@ -21,11 +21,11 @@ async function request<T>(body: Record<string, unknown>, accessToken = SUPABASE_
     throw new Error('Сервис обратной связи пока не настроен.')
   }
 
-  const response = await fetch(\`\${SUPABASE_URL}/functions/v1/site-feedback\`, {
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/site-feedback`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: \`Bearer \${accessToken}\`,
+      Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
