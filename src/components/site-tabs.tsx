@@ -208,21 +208,21 @@ export function SiteTabs() {
               </Link>
             ))}
           </div>
-          <div className="flex items-center justify-end gap-1 sm:contents">
+          <div className="flex items-center justify-center gap-2 py-1 sm:contents">
             <Link
               to="/account"
               aria-label={account ? `Аккаунт @${account.username}, ${accountAchievements.title}, ${accountAchievements.xp} XP` : 'Войти или зарегистрироваться'}
               title={account ? `@${account.username} · ${accountAchievements.title} · ${accountAchievements.xp} XP` : 'Аккаунт'}
-              className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 self-center rounded-xl border border-border bg-card px-2 text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11 sm:px-3"
+              className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 self-center rounded-full border border-border bg-card px-3 text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11 sm:px-3"
             >
               {account?.avatar_url ? (
-                <img src={account.avatar_url} alt="" className="size-6 rounded-full object-cover" />
+                <img src={account.avatar_url} alt="" className="size-7 rounded-full object-cover" />
               ) : account?.is_verified ? (
                 <BadgeCheck className="size-4 fill-sky-500 text-white" />
               ) : (
                 <UserRound className="size-4" aria-hidden />
               )}
-              <span className="hidden max-w-24 truncate text-xs font-bold sm:inline">{account ? account.username : 'Аккаунт'}</span>
+              <span className="inline max-w-24 truncate text-xs font-bold">{account ? account.username : 'Аккаунт'}</span>
               {account?.is_verified && <BadgeCheck className="size-3.5 shrink-0 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
               {account && <span className="shrink-0 text-sm leading-none" title={accountAchievements.title}>{accountAchievements.badge}</span>}
             </Link>
@@ -230,7 +230,7 @@ export function SiteTabs() {
               to="/admin"
               aria-label="Открыть панель администратора"
               title="Панель администратора"
-              className="inline-flex h-9 min-w-9 shrink-0 self-center items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-11"
+              className="inline-flex size-10 shrink-0 self-center items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors outline-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-11"
             >
               <Star className="size-4" aria-hidden />
             </Link>
