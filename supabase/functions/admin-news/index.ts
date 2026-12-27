@@ -141,7 +141,7 @@ Deno.serve(async (request) => {
           body: data.title,
           url: '/news',
           tag: `news-${data.id}`,
-        })
+        }, undefined, 'news')
       }
       return json({ ok: true })
     }
@@ -236,7 +236,7 @@ Deno.serve(async (request) => {
           body: data.title,
           url: '/news',
           tag: 'class-news',
-        })
+        }, undefined, 'news')
       }
       return json({ ok: true })
     }
