@@ -190,11 +190,11 @@ function Home() {
     const taskLines = dayItems.map((item, index) => {
       const task = item.task.trim()
       const formattedTask = task
-        ? task.split('\\n').map((line) => `   ${line}`).join('\\n')
+        ? task.split('\n').map((line) => `   ${line}`).join('\n')
         : '   Задание не указано'
-      return `${index + 1}. ${capitalize(item.subject)}\\n${formattedTask}`
+      return `${index + 1}. ${capitalize(item.subject)}\n${formattedTask}`
     })
-    const text = [`Домашнее задание — ${dateLabel}`, '', ...taskLines].join('\\n\\n')
+    const text = [`Домашнее задание — ${dateLabel}`, '', ...taskLines].join('\n\n')
 
     try {
       await copyTextToClipboard(text)
