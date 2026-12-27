@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { sendClassPush } from '../_shared/web-push.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -112,6 +113,12 @@ Deno.serve(async (request) => {
         console.error('Unable to create administrator homework', error?.message)
         return json({ message: 'Не удалось добавить домашнее задание' }, 500)
       }
+      await sendClassPush(admin, {
+        title: 'Новое домашнее задание',
+        body: `${subject} — на ${dueDate}`,
+        url: '/homework',
+        tag: 'class-homework',
+      })
       return json({ ok: true, item: data }, 201)
     }
 
@@ -147,7 +154,7 @@ Deno.serve(async (request) => {
         })
         .eq('id', id)
         .eq('status', 'pending')
-        .select('id')
+        .select('id, subject, due_date')
         .maybeSingle()
 
       if (error) {
@@ -155,6 +162,14 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось сохранить решение' }, 500)
       }
       if (!data) return json({ message: 'Задание уже проверено или не найдено' }, 409)
+      if (status === 'approved') {
+        await sendClassPush(admin, {
+          title: 'Новое домашнее задание',
+          body: `${data.subject} — на ${data.due_date}`,
+          url: '/homework',
+          tag: 'class-homework',
+        })
+      }
       return json({ ok: true })
     }
 
@@ -175,7 +190,7 @@ Deno.serve(async (request) => {
         .from('homework_submissions')
         .update({ author_name: authorName, subject, task, due_date: dueDate })
         .eq('id', id)
-        .select('id')
+        .select('id, status')
         .maybeSingle()
 
       if (error) {
@@ -183,6 +198,14 @@ Deno.serve(async (request) => {
         return json({ message: 'Не удалось сохранить изменения' }, 500)
       }
       if (!data) return json({ message: 'Задание не найдено' }, 404)
+      if (data.status === 'approved') {
+        await sendClassPush(admin, {
+          title: 'Домашнее задание обновлено',
+          body: 'В опубликованном задании появились изменения.',
+          url: '/homework',
+          tag: 'class-homework',
+        })
+      }
       return json({ ok: true })
     }
 
