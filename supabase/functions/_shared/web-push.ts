@@ -13,6 +13,7 @@ export type ClassPushPayload = {
 
 type PushSubscriptionRow = {
   id: string
+  user_id: string
   endpoint: string
   p256dh: string
   auth: string
