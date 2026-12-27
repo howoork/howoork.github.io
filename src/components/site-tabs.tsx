@@ -7,6 +7,10 @@ import {
   enablePushNotifications,
   restorePushSubscription,
   sendTestPushNotification,
+  getPushNotificationPreferences,
+  savePushNotificationPreferences,
+  DEFAULT_PUSH_PREFERENCES,
+  type PushNotificationPreferences,
 } from '@/lib/site-notifications'
 import { getSignedInAccount } from '@/lib/accounts'
 import { achievementStats, getAchievementStats, type AchievementStats } from '@/lib/gamification'
@@ -68,6 +72,9 @@ export function SiteTabs() {
   const [animationsEnabled, setAnimationsEnabled] = useState(true)
   const [notificationsEnabled, setNotificationsEnabled] = useState(false)
   const [notificationBusy, setNotificationBusy] = useState(false)
+  const [notificationPreferences, setNotificationPreferences] = useState<PushNotificationPreferences>(DEFAULT_PUSH_PREFERENCES)
+  const [notificationPreferencesLoading, setNotificationPreferencesLoading] = useState(false)
+  const [notificationPreferencesSaving, setNotificationPreferencesSaving] = useState(false)
   const [notificationDetailsOpen, setNotificationDetailsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [menuCollapsed, setMenuCollapsed] = useState(false)
@@ -80,6 +87,33 @@ export function SiteTabs() {
     window.addEventListener('site-account-changed', refreshAccount)
     return () => window.removeEventListener('site-account-changed', refreshAccount)
   }, [])
+ 
+  useEffect(() => {
+    let active = true
+    if (!account?.id) {
+      setNotificationPreferences(DEFAULT_PUSH_PREFERENCES)
+      setNotificationPreferencesLoading(false)
+      return
+    }
+
+    setNotificationPreferencesLoading(true)
+    void getPushNotificationPreferences()
+      .then((preferences) => {
+        if (active) setNotificationPreferences(preferences)
+      })
+      .catch((error) => {
+        if (active) {
+          toast.error(error instanceof Error ? error.message : 'Не удалось загрузить настройки уведомлений.')
+        }
+      })
+      .finally(() => {
+        if (active) setNotificationPreferencesLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [account?.id])
 
   useEffect(() => {
     let active = true
@@ -231,6 +265,30 @@ export function SiteTabs() {
       toast.success('Тестовое push-уведомление отправлено')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Не удалось отправить тестовое уведомление.')
+    }
+  }
+
+  async function changeNotificationPreference(
+    key: keyof PushNotificationPreferences,
+    checked: boolean,
+  ) {
+    if (!account) {
+      toast.error('Сначала войди в аккаунт, чтобы сохранять настройки уведомлений.')
+      return
+    }
+    const previous = notificationPreferences
+    const next = { ...previous, [key]: checked }
+    setNotificationPreferences(next)
+    setNotificationPreferencesSaving(true)
+    try {
+      const saved = await savePushNotificationPreferences(next)
+      setNotificationPreferences(saved)
+      toast.success('Настройки уведомлений сохранены')
+    } catch (error) {
+      setNotificationPreferences(previous)
+      toast.error(error instanceof Error ? error.message : 'Не удалось сохранить настройки уведомлений.')
+    } finally {
+      setNotificationPreferencesSaving(false)
     }
   }
 
@@ -437,10 +495,48 @@ export function SiteTabs() {
                     </div>
                   </div>
                   {notificationDetailsOpen && (
-                    <div id="notification-details" className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
-                      <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
-                        Push-уведомления могут приходить, даже когда сайт закрыт. Нужен вход в аккаунт и разрешение браузера.
+                    <div id="notification-details" className="mt-3 space-y-3 border-t border-border/70 pt-3">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Выбери, о каких событиях сайт будет присылать push-уведомления. Настройки сохраняются в аккаунте и действуют на всех твоих устройствах.
                       </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <PreferenceSwitch
+                          label="Домашние задания"
+                          description="Когда новое ДЗ опубликовано или изменено"
+                          checked={notificationPreferences.homework}
+                          disabled={!account || notificationPreferencesLoading || notificationPreferencesSaving}
+                          onChange={(checked) => void changeNotificationPreference('homework', checked)}
+                        />
+                        <PreferenceSwitch
+                          label="Новости"
+                          description="Когда появляется новая или обновлённая новость"
+                          checked={notificationPreferences.news}
+                          disabled={!account || notificationPreferencesLoading || notificationPreferencesSaving}
+                          onChange={(checked) => void changeNotificationPreference('news', checked)}
+                        />
+                        <PreferenceSwitch
+                          label="Расписание"
+                          description="Когда администратор меняет расписание уроков"
+                          checked={notificationPreferences.timetable}
+                          disabled={!account || notificationPreferencesLoading || notificationPreferencesSaving}
+                          onChange={(checked) => void changeNotificationPreference('timetable', checked)}
+                        />
+                        {account?.is_admin && (
+                          <PreferenceSwitch
+                            label="Заявки на проверку"
+                            description="Уведомлять, когда ученики отправляют ДЗ или новости на модерацию. По умолчанию выключено."
+                            checked={notificationPreferences.moderationSubmissions}
+                            disabled={notificationPreferencesLoading || notificationPreferencesSaving}
+                            onChange={(checked) => void changeNotificationPreference('moderationSubmissions', checked)}
+                          />
+                        )}
+                      </div>
+                      {!account && (
+                        <p className="text-xs text-muted-foreground">Войди в аккаунт, чтобы настроить уведомления.</p>
+                      )}
+                      {notificationPreferencesLoading && (
+                        <p className="text-xs text-muted-foreground">Загружаем настройки…</p>
+                      )}
                       {notificationsEnabled && (
                         <button
                           type="button"
@@ -490,11 +586,13 @@ function PreferenceSwitch({
   description,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string
   description: string
   checked: boolean
   onChange: (checked: boolean) => void
+  disabled?: boolean
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -507,8 +605,9 @@ function PreferenceSwitch({
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 ${
           checked ? 'bg-primary' : 'bg-muted-foreground/35'
         }`}
       >
