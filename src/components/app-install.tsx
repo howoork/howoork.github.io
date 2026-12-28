@@ -20,6 +20,17 @@ declare global {
 }
 
 const INSTALL_PROMPT_KEY = 'howork-app-install-prompt-v1'
+const INSTALL_PROMPT_RESOLVED_KEY = 'howork-app-install-prompt-resolved-v1'
+const INSTALL_PROMPT_RESOLVED_EVENT = 'howork-install-prompt-resolved'
+
+function finishInstallPrompt() {
+  try {
+    window.localStorage.setItem(INSTALL_PROMPT_RESOLVED_KEY, 'done')
+  } catch {
+    // The in-page event still releases the update announcement for this visit.
+  }
+  window.dispatchEvent(new Event(INSTALL_PROMPT_RESOLVED_EVENT))
+}
 
 /** A compact install shortcut and a one-time first-visit invitation. */
 export function AppInstall() {
@@ -55,7 +66,7 @@ export function AppInstall() {
 
     const handleAppInstalled = () => {
       setIsInstalled(true)
-      setDialogOpen(false)
+      finishInstallPrompt()
       setInstallEvent(null)
     }
 
@@ -72,7 +83,10 @@ export function AppInstall() {
         // The cookie check below may still work when local storage is unavailable.
       }
 
-      if (!alreadyShown) {
+      if (alreadyShown) {
+        // Existing visitors have already seen the old install invitation.
+        finishInstallPrompt()
+      } else {
         try {
           window.localStorage.setItem(INSTALL_PROMPT_KEY, 'shown')
         } catch {
@@ -86,6 +100,9 @@ export function AppInstall() {
         }
         setDialogOpen(true)
       }
+    } else {
+      // Installed PWA users do not need the browser install invitation.
+      finishInstallPrompt()
     }
 
     return () => {
@@ -107,14 +124,14 @@ export function AppInstall() {
       try {
         await webNavigator.install()
         setIsInstalled(true)
-        setDialogOpen(false)
+        finishInstallPrompt()
         return
       } catch (error) {
         const errorName = error instanceof Error ? error.name : ''
 
         // The user may close the browser's own confirmation. Keep the site usable.
         if (errorName === 'AbortError') {
-          setDialogOpen(false)
+          finishInstallPrompt()
           return
         }
 
@@ -135,7 +152,7 @@ export function AppInstall() {
       try {
         await promptEvent.prompt()
         const choice = await promptEvent.userChoice
-        setDialogOpen(false)
+        finishInstallPrompt()
         if (choice.outcome === 'accepted') setIsInstalled(true)
       } catch {
         setShowInstructions(true)
@@ -154,7 +171,7 @@ export function AppInstall() {
     <div
       className="app-install-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) setDialogOpen(false)
+        if (event.target === event.currentTarget) finishInstallPrompt()
       }}
     >
       <section
@@ -181,7 +198,7 @@ export function AppInstall() {
             <button
               type="button"
               className="app-install-action app-install-action--primary"
-              onClick={() => setDialogOpen(false)}
+              onClick={finishInstallPrompt}
             >
               Понятно
             </button>
@@ -197,7 +214,7 @@ export function AppInstall() {
               <button
                 type="button"
                 className="app-install-action app-install-action--secondary"
-                onClick={() => setDialogOpen(false)}
+                onClick={finishInstallPrompt}
               >
                 Не сейчас
               </button>
