@@ -21,13 +21,21 @@ declare global {
 
 const INSTALL_PROMPT_KEY = 'howork-app-install-prompt-v1'
 const INSTALL_PROMPT_RESOLVED_KEY = 'howork-app-install-prompt-resolved-v1'
+const INSTALL_PROMPT_PENDING_KEY = 'howork-app-install-prompt-pending-v1'
 const INSTALL_PROMPT_RESOLVED_EVENT = 'howork-install-prompt-resolved'
 
 function finishInstallPrompt() {
   try {
     window.localStorage.setItem(INSTALL_PROMPT_RESOLVED_KEY, 'done')
+    window.localStorage.removeItem(INSTALL_PROMPT_PENDING_KEY)
   } catch {
     // The in-page event still releases the update announcement for this visit.
+  }
+  try {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${INSTALL_PROMPT_PENDING_KEY}=; Max-Age=0; Path=/; SameSite=Lax${secure}`
+  } catch {
+    // The local storage marker remains the primary persistent record.
   }
   window.dispatchEvent(new Event(INSTALL_PROMPT_RESOLVED_EVENT))
 }
@@ -75,26 +83,39 @@ export function AppInstall() {
 
     if (!standalone) {
       let alreadyShown = false
+      let installChoicePending = false
       try {
-        alreadyShown =
-          window.localStorage.getItem(INSTALL_PROMPT_KEY) === 'shown' ||
-          document.cookie.split(';').some((item) => item.trim() === `${INSTALL_PROMPT_KEY}=shown`)
+        alreadyShown = window.localStorage.getItem(INSTALL_PROMPT_KEY) === 'shown'
+        installChoicePending = window.localStorage.getItem(INSTALL_PROMPT_PENDING_KEY) === 'pending'
       } catch {
-        // The cookie check below may still work when local storage is unavailable.
+        // Cookie state below remains available when local storage is blocked.
+      }
+      try {
+        const cookies = document.cookie.split(';').map((item) => item.trim())
+        alreadyShown = alreadyShown || cookies.includes(`${INSTALL_PROMPT_KEY}=shown`)
+        installChoicePending =
+          installChoicePending || cookies.includes(`${INSTALL_PROMPT_PENDING_KEY}=pending`)
+      } catch {
+        // The invitation still works for this visit if cookies are blocked too.
       }
 
-      if (alreadyShown) {
-        // Existing visitors have already seen the old install invitation.
+      if (alreadyShown && installChoicePending) {
+        // A previous visit ended before the user chose; show the invitation again.
+        setDialogOpen(true)
+      } else if (alreadyShown) {
+        // Existing visitors have already completed or previously dismissed the invitation.
         finishInstallPrompt()
       } else {
         try {
           window.localStorage.setItem(INSTALL_PROMPT_KEY, 'shown')
+          window.localStorage.setItem(INSTALL_PROMPT_PENDING_KEY, 'pending')
         } catch {
-          // The persistent cookie below remains as a fallback.
+          // The persistent cookies below remain as a fallback.
         }
         try {
           const secure = window.location.protocol === 'https:' ? '; Secure' : ''
           document.cookie = `${INSTALL_PROMPT_KEY}=shown; Max-Age=31536000; Path=/; SameSite=Lax${secure}`
+          document.cookie = `${INSTALL_PROMPT_PENDING_KEY}=pending; Max-Age=31536000; Path=/; SameSite=Lax${secure}`
         } catch {
           // Keep the first-visit invitation usable when cookies are blocked.
         }
