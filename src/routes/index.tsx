@@ -48,11 +48,29 @@ function Home() {
   const { homework, news, siteUpdates } = Route.useLoaderData()
   const { done, toggle } = useDone()
   const [showLatestUpdate, setShowLatestUpdate] = useState(false)
+  const [installPromptResolved, setInstallPromptResolved] = useState(false)
   const latestUpdate = siteUpdates[0] ?? null
   const today = todayIso()
 
   useEffect(() => {
-    if (!latestUpdate) return
+    const resolvedKey = 'howork-app-install-prompt-resolved-v1'
+    try {
+      if (window.localStorage.getItem(resolvedKey) === 'done') {
+        setInstallPromptResolved(true)
+      }
+    } catch {
+      // The install component will release the announcement through its event.
+    }
+
+    const handleInstallPromptResolved = () => setInstallPromptResolved(true)
+    window.addEventListener('howork-install-prompt-resolved', handleInstallPromptResolved)
+    return () => {
+      window.removeEventListener('howork-install-prompt-resolved', handleInstallPromptResolved)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!installPromptResolved || !latestUpdate) return
 
     try {
       const seenUpdateId = window.localStorage.getItem('howork:last-seen-site-update')
@@ -61,7 +79,7 @@ function Home() {
       // Storage may be unavailable in private or restricted browser modes.
       setShowLatestUpdate(true)
     }
-  }, [latestUpdate?.id])
+  }, [installPromptResolved, latestUpdate?.id])
 
   function acknowledgeLatestUpdate() {
     if (latestUpdate) {
