@@ -75,6 +75,7 @@ export function AppInstall() {
     const handleAppInstalled = () => {
       setIsInstalled(true)
       finishInstallPrompt()
+      setDialogOpen(false)
       setInstallEvent(null)
     }
 
@@ -146,6 +147,7 @@ export function AppInstall() {
         await webNavigator.install()
         setIsInstalled(true)
         finishInstallPrompt()
+        setDialogOpen(false)
         return
       } catch (error) {
         const errorName = error instanceof Error ? error.name : ''
@@ -153,6 +155,7 @@ export function AppInstall() {
         // The user may close the browser's own confirmation. Keep the site usable.
         if (errorName === 'AbortError') {
           finishInstallPrompt()
+          setDialogOpen(false)
           return
         }
 
@@ -174,6 +177,7 @@ export function AppInstall() {
         await promptEvent.prompt()
         const choice = await promptEvent.userChoice
         finishInstallPrompt()
+        setDialogOpen(false)
         if (choice.outcome === 'accepted') setIsInstalled(true)
       } catch {
         setShowInstructions(true)
@@ -192,7 +196,10 @@ export function AppInstall() {
     <div
       className="app-install-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) finishInstallPrompt()
+        if (event.target === event.currentTarget) {
+          finishInstallPrompt()
+          setDialogOpen(false)
+        }
       }}
     >
       <section
@@ -219,7 +226,10 @@ export function AppInstall() {
             <button
               type="button"
               className="app-install-action app-install-action--primary"
-              onClick={finishInstallPrompt}
+              onClick={() => {
+                finishInstallPrompt()
+                setDialogOpen(false)
+              }}
             >
               Понятно
             </button>
@@ -235,7 +245,10 @@ export function AppInstall() {
               <button
                 type="button"
                 className="app-install-action app-install-action--secondary"
-                onClick={finishInstallPrompt}
+                onClick={() => {
+                  finishInstallPrompt()
+                  setDialogOpen(false)
+                }}
               >
                 Не сейчас
               </button>
