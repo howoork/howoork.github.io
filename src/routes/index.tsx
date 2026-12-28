@@ -3,7 +3,6 @@ import { ArrowRight, CalendarDays, History, Info, NotebookPen, Quote, Sparkles }
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { HomeworkCard } from '@/components/homework/homework-card'
 import { capitalize } from '@/components/homework/subjects'
 import { useDone } from '@/components/homework/use-done'
@@ -46,31 +45,7 @@ function whenLabel(date: string, today: string): string {
 function Home() {
   const { homework, news, siteUpdates } = Route.useLoaderData()
   const { done, toggle } = useDone()
-  const [showLatestUpdate, setShowLatestUpdate] = useState(false)
-  const latestUpdate = siteUpdates[0] ?? null
   const today = todayIso()
-
-  useEffect(() => {
-    if (!latestUpdate) return
-    try {
-      const seenUpdateId = window.localStorage.getItem('howork:last-seen-site-update')
-      if (seenUpdateId !== latestUpdate.id) setShowLatestUpdate(true)
-    } catch {
-      // If storage is unavailable, still show the announcement for this visit.
-      setShowLatestUpdate(true)
-    }
-  }, [latestUpdate?.id])
-
-  function acknowledgeLatestUpdate() {
-    if (latestUpdate) {
-      try {
-        window.localStorage.setItem('howork:last-seen-site-update', latestUpdate.id)
-      } catch {
-        // The dialog can still be closed when storage is unavailable.
-      }
-    }
-    setShowLatestUpdate(false)
-  }
 
   const items = homework?.items ?? []
   const future = items.filter((i) => i.date && i.date > today)
@@ -81,28 +56,6 @@ function Home() {
 
   return (
     <div className="paper min-h-screen">
-      <Dialog open={showLatestUpdate && latestUpdate !== null} onOpenChange={(open) => { if (!open) acknowledgeLatestUpdate() }}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" aria-hidden /> Что нового?</DialogTitle>
-            <DialogDescription>Вышло обновление сайта!</DialogDescription>
-          </DialogHeader>
-          {latestUpdate && (
-            <div className="rounded-xl border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="break-words font-bold text-primary">{latestUpdate.title}</h3>
-                <time className="shrink-0 text-xs text-muted-foreground" dateTime={latestUpdate.created_at}>
-                  {longDate.format(new Date(latestUpdate.created_at))}
-                </time>
-              </div>
-              <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-relaxed">{latestUpdate.description}</p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" className="w-full sm:w-auto" onClick={acknowledgeLatestUpdate}>ОК</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       <div className="mx-auto max-w-content pt-8 pb-16 pr-4 pl-14 sm:pr-6 sm:pl-16">
         <header>
           <p className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
