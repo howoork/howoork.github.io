@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, ArrowUpRight, CalendarDays, Github, Globe, History, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, Globe, History, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -323,7 +323,7 @@ function Home() {
               rel="noopener noreferrer"
               className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Github className="size-4 shrink-0 text-primary" aria-hidden />
+              <NotebookPen className="size-4 shrink-0 text-primary" aria-hidden />
               <span>GitHub проекта</span>
               <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </a>
