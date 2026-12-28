@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CalendarDays, History, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, Github, Globe, History, Info, NotebookPen, Quote, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -298,6 +298,36 @@ function Home() {
               ))}
             </ol>
           )}
+        </section>
+
+        <section className="mt-10 border-t border-border/70 pt-6" aria-labelledby="useful-links-heading">
+          <div className="mb-3 flex items-center gap-2">
+            <h2 id="useful-links-heading" className="font-display text-3xl font-bold">
+              Полезные ссылки
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="https://kostyaniche-games.github.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Globe className="size-4 shrink-0 text-primary" aria-hidden />
+              <span>Мой сайт</span>
+              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            </a>
+            <a
+              href="https://github.com/howoork/howoork.github.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Github className="size-4 shrink-0 text-primary" aria-hidden />
+              <span>GitHub проекта</span>
+              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            </a>
+          </div>
         </section>
       </div>
     </div>
