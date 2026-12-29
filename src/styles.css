@@ -1039,7 +1039,7 @@ code {
 
 @media (max-width: 640px) {
   .winter-garland {
-    height: 1.9rem;
+    height: auto;
   }
 
   .winter-snowbank {
