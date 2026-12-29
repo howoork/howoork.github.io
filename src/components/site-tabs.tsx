@@ -330,7 +330,7 @@ export function SiteTabs() {
                 key={to}
                 to={to}
                 activeOptions={{ exact: true }}
-                className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-bold text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-base data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
+                className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0 py-2 text-[9px] font-bold tracking-[-0.035em] text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-base sm:tracking-normal data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-sm"
               >
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <span className="whitespace-nowrap">{label}</span>
