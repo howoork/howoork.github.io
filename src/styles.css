@@ -992,24 +992,25 @@ code {
   filter: drop-shadow(0 -2px 4px rgb(93 132 166 / 7%));
 }
 
-/* Candy-cane lettering keeps the vivid dark-theme palette in both themes. */
+/* High-saturation candy-cane lettering, identical in light and dark themes. */
 .winter-mode .paper h1.font-display,
 .winter-mode .paper h2.font-display {
   font-family: 'Marck Script', 'Caveat', cursive;
   font-weight: 400;
   letter-spacing: 0.01em;
-  color: #ff7d91;
+  color: #ff1744;
   background-image: repeating-linear-gradient(
     135deg,
-    #ff7188 0 8px,
-    #263b32 8px 11px,
-    #5ce0a2 11px 19px,
-    #263b32 19px 22px
+    #ff1744 0 8px,
+    #173b2a 8px 11px,
+    #00e676 11px 19px,
+    #173b2a 19px 22px
   );
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 2px 12px rgb(255 110 132 / 18%);
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 22%))
+    drop-shadow(0 0 7px rgb(255 23 68 / 20%));
 }
 
 .reduce-site-motion .winter-snowflake {
