@@ -46,6 +46,7 @@ import {
   type AdminAccount,
 } from '@/lib/accounts'
 import { TimetableManager } from '@/components/admin/timetable-manager'
+import { announceWinterModeChange, getSiteFeatureSettings, setWinterModeEnabled } from '@/lib/site-settings'
 import {
   deleteSiteFeedback,
   getAdminSiteFeedback,
@@ -101,6 +102,9 @@ function AdminPage() {
   const [updateTitle, setUpdateTitle] = useState('')
   const [updateDescription, setUpdateDescription] = useState('')
   const [savingUpdate, setSavingUpdate] = useState(false)
+  const [winterModeEnabled, setWinterModeEnabledState] = useState(true)
+  const [winterModeSettingsLoading, setWinterModeSettingsLoading] = useState(false)
+  const [winterModeSaving, setWinterModeSaving] = useState(false)
   const [selectedNewsImages, setSelectedNewsImages] = useState<Record<string, File | null>>({})
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -141,8 +145,13 @@ function AdminPage() {
         const queue = await getAdminNewsQueue(list)
         setNewsItems(queue)
       } else if (content === 'updates') {
-        const updates = await getSiteUpdates()
+        setWinterModeSettingsLoading(true)
+        const [updates, featureSettings] = await Promise.all([
+          getSiteUpdates(),
+          getSiteFeatureSettings(),
+        ])
         setSiteUpdates(updates)
+        setWinterModeEnabledState(featureSettings.winterModeEnabled)
       } else {
         const queue = await getAdminQueue(list)
         setItems(queue)
@@ -159,6 +168,7 @@ function AdminPage() {
       return false
     } finally {
       setLoading(false)
+      setWinterModeSettingsLoading(false)
     }
   }
 
@@ -419,6 +429,26 @@ function AdminPage() {
       toast.error(deleteError instanceof Error ? deleteError.message : 'Не удалось удалить новость')
     } finally {
       setBusyId(null)
+    }
+  }
+
+  async function onToggleWinterMode() {
+    if (winterModeSaving || winterModeSettingsLoading) return
+    const nextEnabled = !winterModeEnabled
+    setWinterModeSaving(true)
+    try {
+      const result = await setWinterModeEnabled(nextEnabled)
+      setWinterModeEnabledState(result.winterModeEnabled)
+      announceWinterModeChange(result.winterModeEnabled)
+      toast.success(
+        result.winterModeEnabled
+          ? 'Новогодний режим включён для всех посетителей'
+          : 'Новогоднее оформление выключено для всех посетителей',
+      )
+    } catch (saveError) {
+      toast.error(saveError instanceof Error ? saveError.message : 'Не удалось изменить новогодний режим')
+    } finally {
+      setWinterModeSaving(false)
     }
   }
 
@@ -760,6 +790,58 @@ function AdminPage() {
               </section>
             ) : activeContent === 'updates' ? (
               <section className="mt-5 space-y-5">
+                <div className="rounded-2xl border border-sky-300/60 bg-gradient-to-br from-sky-50 via-card to-emerald-50 p-4 shadow-sm dark:border-sky-800/70 dark:from-sky-950/30 dark:via-card dark:to-emerald-950/20 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-200">
+                        <History className="size-6" aria-hidden />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-extrabold">Новогоднее оформление</h2>
+                        <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                          Включает гирлянду, лёгкий снегопад, снежный низ страницы и зимние акценты для всех посетителей сайта.
+                        </p>
+                        <p className="mt-2 text-xs font-bold text-muted-foreground">
+                          {winterModeSettingsLoading
+                            ? 'Загружаем состояние…'
+                            : winterModeEnabled
+                              ? 'Сейчас включено для всех'
+                              : 'Сейчас выключено для всех'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs font-bold text-muted-foreground">
+                        {winterModeSaving
+                          ? 'Сохраняем…'
+                          : winterModeEnabled
+                            ? 'Вкл.'
+                            : 'Выкл.'}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={winterModeEnabled}
+                        aria-label={winterModeEnabled ? 'Выключить новогоднее оформление для всех' : 'Включить новогоднее оформление для всех'}
+                        disabled={winterModeSettingsLoading || winterModeSaving}
+                        onClick={() => void onToggleWinterMode()}
+                        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 ${
+                          winterModeEnabled ? 'bg-emerald-600' : 'bg-muted-foreground/35'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block size-5 rounded-full bg-white shadow-sm transition-transform ${
+                            winterModeEnabled ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-3 border-t border-sky-200/70 pt-3 text-xs leading-relaxed text-muted-foreground dark:border-sky-900/70">
+                    Выключи режим после праздников — украшения исчезнут у всех. Позже сможешь включить его снова одним нажатием. Каждый посетитель также может скрыть украшения только у себя в настройках оформления.
+                  </p>
+                </div>
+
                 <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2">
                     <History className="size-5 text-primary" />
