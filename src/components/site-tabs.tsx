@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AppInstall } from '@/components/app-install'
 import { isWinterDecorDisabled, setWinterDecorDisabled } from '@/lib/winter-decor'
+import { getSiteFeatureSettings, SITE_WINTER_MODE_CHANGED_EVENT } from '@/lib/site-settings'
 import { toast } from 'sonner'
 import {
   disablePushNotifications,
@@ -72,6 +73,7 @@ export function SiteTabs() {
   const [compactMode, setCompactMode] = useState(false)
   const [animationsEnabled, setAnimationsEnabled] = useState(true)
   const [winterDecorEnabled, setWinterDecorEnabled] = useState(true)
+  const [globalWinterEnabled, setGlobalWinterEnabled] = useState(false)
   const [notificationsEnabled, setNotificationsEnabled] = useState(false)
   const [notificationBusy, setNotificationBusy] = useState(false)
   const [notificationPreferences, setNotificationPreferences] = useState<PushNotificationPreferences>(DEFAULT_PUSH_PREFERENCES)
@@ -82,6 +84,37 @@ export function SiteTabs() {
   const [settingsReady, setSettingsReady] = useState(false)
   const [account, setAccount] = useState(() => getSignedInAccount())
   const [accountAchievements, setAccountAchievements] = useState<AchievementStats>(() => achievementStats(0))
+
+  useEffect(() => {
+    let active = true
+    const refreshGlobalWinterMode = () => {
+      void getSiteFeatureSettings()
+        .then((settings) => {
+          if (active) setGlobalWinterEnabled(settings.winterModeEnabled)
+        })
+        .catch(() => {
+          // Keep the control hidden if the global setting cannot be confirmed.
+        })
+    }
+    const handleGlobalWinterChange = (event: Event) => {
+      const enabled = (event as CustomEvent<{ enabled?: boolean }>).detail?.enabled
+      if (typeof enabled === 'boolean') setGlobalWinterEnabled(enabled)
+      else refreshGlobalWinterMode()
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refreshGlobalWinterMode()
+    }
+    refreshGlobalWinterMode()
+    const poll = window.setInterval(refreshGlobalWinterMode, 60_000)
+    window.addEventListener(SITE_WINTER_MODE_CHANGED_EVENT, handleGlobalWinterChange)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      active = false
+      window.clearInterval(poll)
+      window.removeEventListener(SITE_WINTER_MODE_CHANGED_EVENT, handleGlobalWinterChange)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
 
   useEffect(() => {
     const refreshAccount = () => setAccount(getSignedInAccount())
@@ -466,12 +499,14 @@ export function SiteTabs() {
                     checked={animationsEnabled}
                     onChange={setAnimationsEnabled}
                   />
-                  <PreferenceSwitch
-                    label="Показывать новогоднее оформление"
-                    description="Снег, гирлянда и зимние украшения только на этом устройстве"
-                    checked={winterDecorEnabled}
-                    onChange={setWinterDecorEnabled}
-                  />
+                  {globalWinterEnabled && (
+                    <PreferenceSwitch
+                      label="Показывать новогоднее оформление"
+                      description="Снег, гирлянда и зимние украшения только на этом устройстве"
+                      checked={winterDecorEnabled}
+                      onChange={setWinterDecorEnabled}
+                    />
+                  )}
                 </div>
 
                 <div className="sm:col-span-2 rounded-xl border border-border bg-muted/40 p-2.5 sm:p-3">
