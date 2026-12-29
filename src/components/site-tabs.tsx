@@ -467,8 +467,8 @@ export function SiteTabs() {
                     onChange={setAnimationsEnabled}
                   />
                   <PreferenceSwitch
-                    label="Новогоднее оформление"
-                    description="Снег, гирлянда и зимние украшения только у тебя"
+                    label="Показывать новогоднее оформление"
+                    description="Снег, гирлянда и зимние украшения только на этом устройстве"
                     checked={winterDecorEnabled}
                     onChange={setWinterDecorEnabled}
                   />
