@@ -99,7 +99,7 @@ function NewsPage() {
             <p className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
               5 «В»
             </p>
-            <h1 className="font-display text-7xl leading-none font-bold text-primary sm:text-8xl">
+            <h1 className="font-display text-[clamp(2.25rem,9vw,4.5rem)] leading-none font-bold text-primary sm:text-8xl">
               Информация
             </h1>
             <p className="mt-2 text-xl font-semibold">
