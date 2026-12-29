@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AppInstall } from '@/components/app-install'
+import { isWinterDecorDisabled, setWinterDecorDisabled } from '@/lib/winter-decor'
 import { toast } from 'sonner'
 import {
   disablePushNotifications,
@@ -70,6 +71,7 @@ export function SiteTabs() {
   const [textSize, setTextSize] = useState<TextSize>('normal')
   const [compactMode, setCompactMode] = useState(false)
   const [animationsEnabled, setAnimationsEnabled] = useState(true)
+  const [winterDecorEnabled, setWinterDecorEnabled] = useState(true)
   const [notificationsEnabled, setNotificationsEnabled] = useState(false)
   const [notificationBusy, setNotificationBusy] = useState(false)
   const [notificationPreferences, setNotificationPreferences] = useState<PushNotificationPreferences>(DEFAULT_PUSH_PREFERENCES)
@@ -166,6 +168,11 @@ export function SiteTabs() {
     if (typeof saved.animationsEnabled === 'boolean') {
       setAnimationsEnabled(saved.animationsEnabled)
     }
+    setWinterDecorEnabled(
+      typeof saved.winterDecorEnabled === 'boolean'
+        ? saved.winterDecorEnabled
+        : !isWinterDecorDisabled(),
+    )
     if (saved.notificationsEnabled === true && 'Notification' in window && Notification.permission === 'granted') {
       setNotificationsEnabled(true)
     }
@@ -209,6 +216,7 @@ export function SiteTabs() {
           textSize,
           compactMode,
           animationsEnabled,
+          winterDecorEnabled,
           notificationsEnabled,
         }),
       )
@@ -216,7 +224,12 @@ export function SiteTabs() {
     } catch {
       // The settings still work for this page view when storage is unavailable.
     }
-  }, [settingsReady, themeMode, accentColor, textSize, compactMode, animationsEnabled, notificationsEnabled])
+  }, [settingsReady, themeMode, accentColor, textSize, compactMode, animationsEnabled, winterDecorEnabled, notificationsEnabled])
+
+  useEffect(() => {
+    if (!settingsReady) return
+    setWinterDecorDisabled(!winterDecorEnabled)
+  }, [settingsReady, winterDecorEnabled])
 
   useEffect(() => {
     if (!settingsReady || !notificationsEnabled) return
@@ -452,6 +465,12 @@ export function SiteTabs() {
                     description="Можно отключить плавные эффекты"
                     checked={animationsEnabled}
                     onChange={setAnimationsEnabled}
+                  />
+                  <PreferenceSwitch
+                    label="Новогоднее оформление"
+                    description="Снег, гирлянда и зимние украшения только у тебя"
+                    checked={winterDecorEnabled}
+                    onChange={setWinterDecorEnabled}
                   />
                 </div>
 
