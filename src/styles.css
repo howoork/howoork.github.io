@@ -992,28 +992,22 @@ code {
   filter: drop-shadow(0 -2px 4px rgb(93 132 166 / 7%));
 }
 
-.winter-mode .paper > div > header h1 {
+/* Holiday headings use a warm red calligraphic typeface, with no added symbols. */
+.winter-mode .paper h1.font-display,
+.winter-mode .paper h2.font-display {
+  font-family: 'Marck Script', 'Caveat', cursive;
+  font-weight: 400;
+  color: #b42335;
+  letter-spacing: 0.01em;
   text-shadow:
-    1px 2px 0 rgb(255 255 255 / 54%),
-    2px 4px 12px rgb(24 111 78 / 12%);
+    0 1px 0 rgb(255 255 255 / 58%),
+    0 3px 12px rgb(142 25 48 / 12%);
 }
 
-.winter-mode .paper > div > header h1::after {
-  content: "🍭";
-  display: inline-block;
-  margin-left: 0.16em;
-  font-size: 0.42em;
-  vertical-align: 0.22em;
-  transform: rotate(18deg);
-  filter: drop-shadow(0 2px 2px rgb(191 54 68 / 18%));
-}
-
-.winter-mode .paper h2::after {
-  content: "  ❄";
-  color: #78b9d8;
-  font-size: 0.48em;
-  vertical-align: 0.2em;
-  text-shadow: 0 1px 2px rgb(83 135 169 / 14%);
+.dark.winter-mode .paper h1.font-display,
+.dark.winter-mode .paper h2.font-display {
+  color: #ff9aa8;
+  text-shadow: 0 2px 12px rgb(255 110 132 / 17%);
 }
 
 .reduce-site-motion .winter-snowflake {
