@@ -99,7 +99,7 @@ function NewsPage() {
             <p className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
               5 «В»
             </p>
-            <h1 className="font-display text-[clamp(2.25rem,9vw,4.5rem)] leading-none font-bold text-primary sm:text-8xl">
+            <h1 className="font-display text-[clamp(2.75rem,11vw,4.5rem)] leading-none font-bold text-primary sm:text-8xl">
               Информация
             </h1>
             <p className="mt-2 text-xl font-semibold">
@@ -227,16 +227,9 @@ function NewsPage() {
             rel="noopener noreferrer"
             className="hover:underline"
           >
-            
             © 2026 Kostyaniche games
           </a>
         </footer>
-
-        
-        
-
-          
-        
       </div>
     </div>
   )
