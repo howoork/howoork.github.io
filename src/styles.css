@@ -973,6 +973,21 @@ code {
   100% { transform: translate3d(-18px, 104vh, 0) rotate(320deg); }
 }
 
+/* A few flakes begin icy blue and gradually fade into the white snow. */
+@keyframes winter-snow-tint {
+  0%, 15% { color: #8fc8f5; text-shadow: 0 1px 5px rgb(75 116 151 / 32%); }
+  100% { color: #ffffff; text-shadow: 0 0 3px rgb(255 255 255 / 70%); }
+}
+
+.winter-snowflake:nth-child(4n) {
+  animation-name: winter-snow-fall, winter-snow-tint;
+  animation-duration: 26s, 8s;
+  animation-delay: -18s, -3s;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+
 .winter-snowbank {
   position: fixed;
   z-index: 33;
