@@ -148,10 +148,10 @@ function AdminPage() {
         setWinterModeSettingsLoading(true)
         const [updates, featureSettings] = await Promise.all([
           getSiteUpdates(),
-          getSiteFeatureSettings(),
+          getSiteFeatureSettings().catch(() => null),
         ])
         setSiteUpdates(updates)
-        setWinterModeEnabledState(featureSettings.winterModeEnabled)
+        if (featureSettings) setWinterModeEnabledState(featureSettings.winterModeEnabled)
       } else {
         const queue = await getAdminQueue(list)
         setItems(queue)
