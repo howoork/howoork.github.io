@@ -992,7 +992,7 @@ code {
   filter: drop-shadow(0 -2px 4px rgb(93 132 166 / 7%));
 }
 
-/* Softer, wider candy-cane bands keep decorative headings easy to read. */
+/* Dense candy-cane stripes without pale gaps; keep several color bands visible on small screens. */
 .winter-mode .paper h1.font-display,
 .winter-mode .paper h2.font-display {
   font-family: 'Marck Script', 'Caveat', cursive;
@@ -1001,10 +1001,8 @@ code {
   color: #e6002e;
   background-image: repeating-linear-gradient(
     135deg,
-    #e6002e 0 20px,
-    #fff0d2 20px 23px,
-    #00b85a 23px 43px,
-    #fff0d2 43px 46px
+    #e6002e 0 7px,
+    #00b85a 7px 14px
   );
   background-clip: text;
   -webkit-background-clip: text;
