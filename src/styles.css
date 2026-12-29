@@ -992,22 +992,39 @@ code {
   filter: drop-shadow(0 -2px 4px rgb(93 132 166 / 7%));
 }
 
-/* Holiday headings use a warm red calligraphic typeface, with no added symbols. */
+/* Candy-cane lettering: diagonal red and green stripes inside the heading glyphs. */
 .winter-mode .paper h1.font-display,
 .winter-mode .paper h2.font-display {
   font-family: 'Marck Script', 'Caveat', cursive;
   font-weight: 400;
-  color: #b42335;
   letter-spacing: 0.01em;
+  color: #b42335;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #b42335 0 8px,
+    #fff3e5 8px 11px,
+    #16824a 11px 19px,
+    #fff3e5 19px 22px
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   text-shadow:
-    0 1px 0 rgb(255 255 255 / 58%),
+    0 1px 0 rgb(255 255 255 / 54%),
     0 3px 12px rgb(142 25 48 / 12%);
 }
 
 .dark.winter-mode .paper h1.font-display,
 .dark.winter-mode .paper h2.font-display {
-  color: #ff9aa8;
-  text-shadow: 0 2px 12px rgb(255 110 132 / 17%);
+  color: #ff7d91;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #ff7188 0 8px,
+    #263b32 8px 11px,
+    #5ce0a2 11px 19px,
+    #263b32 19px 22px
+  );
+  text-shadow: 0 2px 12px rgb(255 110 132 / 18%);
 }
 
 .reduce-site-motion .winter-snowflake {
