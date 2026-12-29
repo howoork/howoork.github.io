@@ -1031,8 +1031,15 @@ code {
     opacity: 0.82;
   }
 
-  .winter-snowflake:nth-child(even) {
-    opacity: 0.26;
+  /* Make flakes easier to notice on narrow screens without filling the view. */
+  .winter-snowfall .winter-snowflake {
+    font-size: 1rem;
+    opacity: 0.56;
+    text-shadow: 0 1px 5px rgb(75 116 151 / 38%), 0 0 2px rgb(255 255 255 / 55%);
+  }
+
+  .winter-snowfall .winter-snowflake:nth-child(3n) {
+    opacity: 0.44;
   }
 }
 
