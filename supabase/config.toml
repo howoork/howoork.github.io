@@ -24,3 +24,6 @@ verify_jwt = false
 
 [functions.accounts]
 verify_jwt = false
+
+[functions.site-settings]
+verify_jwt = false
