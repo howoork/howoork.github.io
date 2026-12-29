@@ -8,11 +8,6 @@ export type SiteFeatureSettings = {
   updatedAt: string | null
 }
 
-const DEFAULT_SETTINGS: SiteFeatureSettings = {
-  winterModeEnabled: true,
-  updatedAt: null,
-}
-
 function headers(accessToken?: string): HeadersInit {
   const result: Record<string, string> = {
     apikey: SUPABASE_ANON_KEY,
