@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   BadgeCheck,
   BookOpen,
@@ -77,6 +78,19 @@ function statusClass(status: 'pending' | 'approved' | 'rejected') {
 
 function PublicProfilePage() {
   const { profile, activity, achievements, activityError } = Route.useLoaderData()
+  const [secretBadges, setSecretBadges] = useState(profile?.secret_badges ?? [])
+
+  useEffect(() => {
+    if (!profile) return
+    setSecretBadges(profile.secret_badges ?? [])
+    const refreshBadges = () => {
+      void getPublicProfile(profile.username)
+        .then((updated) => setSecretBadges(updated?.secret_badges ?? []))
+        .catch(() => undefined)
+    }
+    window.addEventListener('site-secret-badges-changed', refreshBadges)
+    return () => window.removeEventListener('site-secret-badges-changed', refreshBadges)
+  }, [profile?.username])
 
   if (!profile) {
     return (
@@ -115,6 +129,9 @@ function PublicProfilePage() {
                 {profile.display_name}
                 {profile.is_verified && <BadgeCheck className="size-6 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
                 <span className="inline-flex items-center gap-1 rounded-full border bg-secondary px-2.5 py-1 text-xs font-extrabold" title={achievements.title}>{achievements.badge} {achievements.title}</span>
+                {secretBadges.includes('secret-gift') && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-extrabold text-amber-700 dark:text-amber-300" title="Секретный бейдж">🎁 Секретный подарок</span>
+                )}
               </h1>
               <p className="mt-1 text-muted-foreground">@{profile.username}</p>
               {profile.is_verified && <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="size-3.5" /> Администратор</span>}
