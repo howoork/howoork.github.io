@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Gift, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 
 import {
   Dialog,
@@ -81,7 +82,7 @@ export function SecretGift() {
     } catch (error) {
       // Keep the gift visible so the user can retry if the connection failed.
       const message = error instanceof Error ? error.message : 'Не удалось сохранить бейдж.'
-      window.dispatchEvent(new CustomEvent('site-secret-gift-error', { detail: { message } }))
+      toast.error(message)
     } finally {
       setClaiming(false)
     }
