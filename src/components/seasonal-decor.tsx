@@ -81,7 +81,7 @@ export function SeasonalDecor() {
   return (
     <>
       <div className="winter-garland" aria-hidden="true">
-        <svg viewBox="0 0 1200 42" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 1200 42" preserveAspectRatio="none">
           <path
             d="M0 4 C115 34 210 38 300 25 S470 2 600 15 S820 38 900 24 S1080 0 1200 5"
             fill="none"
