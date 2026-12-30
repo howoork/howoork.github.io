@@ -37,8 +37,7 @@ export function SecretGift() {
 
           const delay = 10_000 + Math.random() * 10_000
           timer = window.setTimeout(() => {
-            if (active && Math.random() < 0.7) setVisible(true)
-            else if (active) scheduleGiftCheck()
+            if (active) setVisible(true)
           }, delay)
         })
         .catch(() => undefined)
