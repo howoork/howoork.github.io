@@ -35,10 +35,9 @@ export function SecretGift() {
         .then(({ profile }) => {
           if (!active || profile.secret_badges?.includes(BADGE_KEY)) return
 
-          const delay = 10_000 + Math.random() * 10_000
           timer = window.setTimeout(() => {
             if (active) setVisible(true)
-          }, delay)
+          }, 10_000)
         })
         .catch(() => undefined)
     }
