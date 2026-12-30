@@ -92,8 +92,8 @@ export function SeasonalDecor() {
           {GARLAND_BULBS.map((bulb, index) => (
             <g key={bulb.x} className="winter-garland-bulb" style={{ animationDelay: `${index * 110}ms` }}>
               <path d={`M${bulb.x} ${bulb.y - 7} v5`} stroke="#64748b" strokeWidth="1.6" />
-              <circle cx={bulb.x} cy={bulb.y} r="6.1" fill={bulb.color} />
-              <circle cx={bulb.x - 1.6} cy={bulb.y - 1.7} r="1.7" fill="#ffffff" opacity="0.85" />
+              <circle cx={bulb.x} cy={bulb.y} r="5.2" fill={bulb.color} />
+              <circle cx={bulb.x - 1.6} cy={bulb.y - 1.7} r="1.45" fill="#ffffff" opacity="0.85" />
             </g>
           ))}
         </svg>
