@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { claimSecretGift, getPublicProfile, getSignedInAccount } from '@/lib/accounts'
+import { getSiteFeatureSettings, SITE_WINTER_MODE_CHANGED_EVENT } from '@/lib/site-settings'
 
 const BADGE_KEY = 'secret-gift'
 export function SecretGift() {
@@ -22,58 +23,118 @@ export function SecretGift() {
 
   useEffect(() => {
     let active = true
+    let globalWinterEnabled = false
     let timer: number | undefined
+    let poll: number | undefined
     let scheduledUserId: string | null = null
 
-    const scheduleGiftCheck = () => {
-      const account = getSignedInAccount()
+    const clearPendingGift = () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer = undefined
+      setVisible(false)
+    }
 
-      if (!account) {
+    const scheduleGiftForAccount = () => {
+      const account = getSignedInAccount()
+      if (!active || !globalWinterEnabled || !account) {
         scheduledUserId = null
-        if (timer !== undefined) window.clearTimeout(timer)
-        timer = undefined
-        setVisible(false)
+        clearPendingGift()
         return
       }
 
       // Account refreshes also emit this event. Do not restart the timer for
-      // the same user, otherwise the 10-second countdown can never finish.
+      // the same user unless the administrator switches winter mode off/on.
       if (scheduledUserId === account.id) return
       scheduledUserId = account.id
+      clearPendingGift()
 
-      if (timer !== undefined) window.clearTimeout(timer)
-      timer = undefined
-      setVisible(false)
-
-      const showGiftAfterDelay = () => {
-        if (!active || getSignedInAccount()?.id !== account.id) return
-        timer = window.setTimeout(() => {
-          if (active && getSignedInAccount()?.id === account.id) setVisible(true)
-        }, 10_000)
-      }
-
-      // This is a public profile read and does not update/dispatch the account
-      // session event, so it cannot recursively reset the timer.
+      // Verify the profile before starting the roll. If that read temporarily
+      // fails, the next settings poll will retry rather than awarding blindly.
       void getPublicProfile(account.username)
         .then((profile) => {
-          if (!active || getSignedInAccount()?.id !== account.id) return
-          if (profile?.secret_badges?.includes(BADGE_KEY)) return
-          showGiftAfterDelay()
+          if (!active || !globalWinterEnabled || getSignedInAccount()?.id !== account.id) return
+          if (!profile || profile.secret_badges?.includes(BADGE_KEY)) return
+
+          const tryGiftRoll = () => {
+            if (!active || !globalWinterEnabled || getSignedInAccount()?.id !== account.id) return
+            timer = window.setTimeout(() => {
+              timer = undefined
+              if (!active || !globalWinterEnabled || getSignedInAccount()?.id !== account.id) return
+
+              if (Math.random() < 0.6) {
+                setVisible(true)
+              } else {
+                // No cooldown: while winter mode remains enabled, try again
+                // after another ten seconds.
+                tryGiftRoll()
+              }
+            }, 10_000)
+          }
+
+          tryGiftRoll()
         })
         .catch(() => {
-          // The server still enforces one-time claims, so a temporary profile
-          // read failure must not make the guaranteed gift disappear forever.
-          showGiftAfterDelay()
+          if (active && getSignedInAccount()?.id === account.id) scheduledUserId = null
         })
     }
 
-    scheduleGiftCheck()
-    window.addEventListener('site-account-changed', scheduleGiftCheck)
+    const applyGlobalWinterSetting = (enabled: boolean) => {
+      const wasEnabled = globalWinterEnabled
+      globalWinterEnabled = enabled
+
+      if (!enabled) {
+        scheduledUserId = null
+        clearPendingGift()
+        return
+      }
+
+      if (!wasEnabled) scheduledUserId = null
+      scheduleGiftForAccount()
+    }
+
+    const refreshGlobalWinterSetting = async () => {
+      try {
+        const settings = await getSiteFeatureSettings()
+        if (active) applyGlobalWinterSetting(settings.winterModeEnabled)
+      } catch {
+        // Fail closed: without confirmation that the admin enabled winter mode,
+        // the gift must not appear or remain claimable.
+        if (active) applyGlobalWinterSetting(false)
+      }
+    }
+
+    const handleWinterModeChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail
+      if (typeof detail?.enabled === 'boolean') applyGlobalWinterSetting(detail.enabled)
+      else void refreshGlobalWinterSetting()
+    }
+
+    const handleAccountChange = () => {
+      const currentUserId = getSignedInAccount()?.id ?? null
+      if (currentUserId !== scheduledUserId) {
+        scheduledUserId = null
+        clearPendingGift()
+        scheduleGiftForAccount()
+      }
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void refreshGlobalWinterSetting()
+    }
+
+    void refreshGlobalWinterSetting()
+    poll = window.setInterval(() => void refreshGlobalWinterSetting(), 15_000)
+    window.addEventListener('site-account-changed', handleAccountChange)
+    window.addEventListener(SITE_WINTER_MODE_CHANGED_EVENT, handleWinterModeChange)
+    document.addEventListener('visibilitychange', handleVisibility)
 
     return () => {
       active = false
       if (timer !== undefined) window.clearTimeout(timer)
-      window.removeEventListener('site-account-changed', scheduleGiftCheck)
+      if (poll !== undefined) window.clearInterval(poll)
+      window.removeEventListener('site-account-changed', handleAccountChange)
+      window.removeEventListener(SITE_WINTER_MODE_CHANGED_EVENT, handleWinterModeChange)
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [])
 
