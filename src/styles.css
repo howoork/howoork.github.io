@@ -910,8 +910,9 @@ code {
 
 .winter-garland svg {
   display: block;
-  width: 100%;
+  width: 90%;
   height: auto;
+  margin-inline: auto;
   overflow: visible;
 }
 
@@ -1040,6 +1041,14 @@ code {
 @media (max-width: 640px) {
   .winter-garland {
     height: auto;
+  }
+
+  .winter-garland svg {
+    width: 100%;
+  }
+
+  .winter-garland-bulb {
+    transform: scale(1.5);
   }
 
   .winter-snowbank {
