@@ -53,9 +53,9 @@ export function SecretGift() {
             // Continue with the in-memory attempt if storage is unavailable.
           }
 
-          const delay = 45_000 + Math.random() * 60_000
+          const delay = 10_000 + Math.random() * 10_000
           timer = window.setTimeout(() => {
-            if (active && Math.random() < 0.25) setVisible(true)
+            if (active && Math.random() < 0.5) setVisible(true)
           }, delay)
         })
         .catch(() => undefined)
