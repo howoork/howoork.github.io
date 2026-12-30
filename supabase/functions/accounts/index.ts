@@ -48,6 +48,7 @@ type Profile = {
   is_verified: boolean
   is_owner: boolean
   created_at: string
+  secret_badges: string[]
 }
 
 type AuthSession = {
@@ -105,7 +106,20 @@ async function getProfile(userId: string): Promise<Profile | null> {
     console.error('Unable to load account profile', error.message)
     throw new Error('Не удалось загрузить профиль')
   }
-  return data as Profile | null
+  if (!data) return null
+
+  const { data: badges, error: badgesError } = await admin
+    .from('user_badges')
+    .select('badge_key')
+    .eq('user_id', userId)
+  if (badgesError) {
+    console.error('Unable to load account badges', badgesError.message)
+    throw new Error('Не удалось загрузить бейджи профиля')
+  }
+  return {
+    ...data,
+    secret_badges: (badges ?? []).map((badge) => badge.badge_key),
+  } as Profile
 }
 
 async function isAdministrator(userId: string): Promise<boolean> {
@@ -260,6 +274,26 @@ Deno.serve(async (request) => {
       const session = await createSession(email, body.password)
       if (!session) return json({ message: 'Неверный ник или пароль.' }, 401)
       return await createAccountResponse(profile.id, session)
+    }
+
+    if (action === 'claim-secret-gift') {
+      const user = await currentUser(request)
+      if (!user) return json({ message: 'Сначала войди в аккаунт.' }, 401)
+
+      const { error: insertError } = await admin
+        .from('user_badges')
+        .insert({ user_id: user.id, badge_key: 'secret-gift' })
+
+      if (insertError && insertError.code !== '23505') {
+        console.error('Unable to grant secret gift badge', insertError.message)
+        return json({ message: 'Не удалось сохранить секретный бейдж. Попробуй ещё раз.' }, 500)
+      }
+
+      return json({
+        ok: true,
+        granted: !insertError,
+        alreadyOwned: insertError?.code === '23505',
+      })
     }
 
     if (action === 'profile-activity') {
