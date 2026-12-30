@@ -900,8 +900,7 @@ code {
   top: 0;
   left: 0;
   width: 100%;
-  aspect-ratio: 1200 / 42;
-  max-height: 2.25rem;
+  height: 2.25rem;
   overflow: visible;
   color: #64748b;
   pointer-events: none;
@@ -911,7 +910,7 @@ code {
 .winter-garland svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   overflow: visible;
 }
 
@@ -1039,7 +1038,7 @@ code {
 
 @media (max-width: 640px) {
   .winter-garland {
-    height: auto;
+    height: 1.9rem;
   }
 
   .winter-snowbank {
