@@ -280,6 +280,23 @@ Deno.serve(async (request) => {
       const user = await currentUser(request)
       if (!user) return json({ message: 'Сначала войди в аккаунт.' }, 401)
 
+      // Enforce the administrator's global winter-mode switch on the server,
+      // not only in the browser, so an already-open gift cannot be claimed
+      // after the seasonal mode has been disabled.
+      const { data: winterSetting, error: winterSettingError } = await admin
+        .from('site_feature_settings')
+        .select('enabled')
+        .eq('setting_key', 'winter_mode')
+        .maybeSingle()
+
+      if (winterSettingError) {
+        console.error('Unable to verify winter mode for secret gift', winterSettingError.message)
+        return json({ message: 'Не удалось проверить новогодний режим. Попробуй позже.' }, 503)
+      }
+      if (winterSetting?.enabled !== true) {
+        return json({ message: 'Секретный подарок доступен только при включённом новогоднем режиме.' }, 403)
+      }
+
       const { error: insertError } = await admin
         .from('user_badges')
         .insert({ user_id: user.id, badge_key: 'secret-gift' })
