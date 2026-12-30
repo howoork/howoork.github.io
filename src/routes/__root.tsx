@@ -8,6 +8,7 @@ import { CookieConsent } from '@/components/cookie-consent'
 import { BackToTop } from '@/components/back-to-top'
 import { SiteFeedback } from '@/components/site-feedback'
 import { SeasonalDecor } from '@/components/seasonal-decor'
+import { SecretGift } from '@/components/secret-gift'
 
 import '../styles.css'
 
@@ -82,6 +83,7 @@ function RootLayout() {
       <BackToTop />
       <SiteFeedback />
       <SeasonalDecor />
+      <SecretGift />
     </TooltipProvider>
   )
 }
