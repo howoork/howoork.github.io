@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Gift, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
+import { toast } from 'sonner'
 
 import {
   Dialog,
