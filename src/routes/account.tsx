@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BadgeCheck, Camera, Check, KeyRound, LogOut, Save, ShieldCheck, Sparkles, Trophy, UserRound } from 'lucide-react'
+import { BadgeCheck, Camera, Check, Gift, KeyRound, LogOut, Save, ShieldCheck, Sparkles, Trophy, UserRound } from 'lucide-react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
@@ -59,6 +59,17 @@ function AccountPage() {
         toast.error(loadError instanceof Error ? loadError.message : 'Не удалось загрузить аккаунт')
       })
       .finally(() => setChecking(false))
+  }, [])
+
+  useEffect(() => {
+    const refreshProfileBadges = () => {
+      if (!getSignedInAccount()) return
+      void getMyAccount()
+        .then(({ profile: current }) => setProfile(current))
+        .catch(() => undefined)
+    }
+    window.addEventListener('site-secret-badges-changed', refreshProfileBadges)
+    return () => window.removeEventListener('site-secret-badges-changed', refreshProfileBadges)
   }, [])
 
   async function onAuth(event: FormEvent<HTMLFormElement>) {
@@ -193,6 +204,11 @@ function AccountPage() {
                     {profile.is_verified && <BadgeCheck className="size-5 fill-sky-500 text-white" aria-label="Подтверждённый аккаунт" />}
                   </div>
                   <p className="text-sm text-muted-foreground">@{profile.username}</p>
+                  {profile.secret_badges?.includes('secret-gift') && (
+                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+                      <Gift className="size-3.5" /> 🎁 Секретный подарок
+                    </span>
+                  )}
                   {isAdmin && <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="size-3.5" /> Администратор</span>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button asChild size="sm" variant="outline"><Link to="/profile/$username" params={{ username: profile.username }}>Открыть профиль</Link></Button>
@@ -220,6 +236,12 @@ function AccountPage() {
               </div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${achievements.progress}%` }} /></div>
               <p className="mt-2 text-xs text-muted-foreground">Выполнено заданий: {achievements.completed}. Публикация домашнего задания — 15 XP; публикация новости — 10 XP. {achievements.level >= 5 ? 'Максимальный уровень достигнут.' : `Следующий бейдж — на ${achievements.nextAt} XP.`}</p>
+              {profile.secret_badges?.includes('secret-gift') && (
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                  <span className="text-3xl" aria-hidden>🎁</span>
+                  <div><p className="font-bold">Секретный подарок</p><p className="text-xs text-muted-foreground">Редкий бейдж, который можно найти случайно.</p></div>
+                </div>
+              )}
               <div className="mt-3 rounded-xl bg-muted/50 p-3 text-sm">
                 <p className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> Как получать опыт</p>
                 <p className="mt-1 text-muted-foreground">За опубликованное домашнее задание начисляется 15 XP, за опубликованную новость — 10 XP. Опыт начисляется только после одобрения администратором и один раз за каждую публикацию.</p>
