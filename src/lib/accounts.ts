@@ -20,6 +20,7 @@ export type AccountProfile = {
   is_verified: boolean
   is_owner: boolean
   created_at: string
+  secret_badges: string[]
 }
 
 export type AdminAccount = AccountProfile & {
@@ -178,7 +179,20 @@ export async function getPublicProfile(username: string): Promise<AccountProfile
   })
   if (!response.ok) throw await readError(response, 'Не удалось загрузить профиль.')
   const profiles = await response.json() as AccountProfile[]
-  return profiles[0] ?? null
+  const profile = profiles[0]
+  if (!profile) return null
+
+  const badgesQuery = new URLSearchParams({
+    select: 'badge_key',
+    user_id: `eq.${profile.id}`,
+  })
+  const badgesResponse = await fetch(`${SUPABASE_URL}/rest/v1/user_badges?${badgesQuery}`, {
+    headers: publicHeaders(),
+    cache: 'no-store',
+  })
+  if (!badgesResponse.ok) throw await readError(badgesResponse, 'Не удалось загрузить бейджи профиля.')
+  const badges = await badgesResponse.json() as Array<{ badge_key: string }>
+  return { ...profile, secret_badges: badges.map((badge) => badge.badge_key) }
 }
 
 export async function updateMyProfile(values: {
@@ -256,6 +270,17 @@ async function updateAvatarUrl(avatarUrl: string, token: string, userId: string)
   const profiles = await response.json() as AccountProfile[]
   if (!profiles[0]) throw new Error('Профиль не найден.')
   return profiles[0]
+}
+
+export async function claimSecretGift(): Promise<{ granted: boolean; alreadyOwned: boolean }> {
+  const token = await getAdminAccessToken()
+  const result = await accountsRequest<{ ok: boolean; granted: boolean; alreadyOwned: boolean }>(
+    'claim-secret-gift',
+    {},
+    token,
+  )
+  if (!result.ok) throw new Error('Не удалось получить секретный бейдж.')
+  return { granted: result.granted, alreadyOwned: result.alreadyOwned }
 }
 
 export async function changeAccountPassword(password: string): Promise<void> {
