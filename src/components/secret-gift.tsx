@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { claimSecretGift, getMyAccount, getSignedInAccount } from '@/lib/accounts'
+import { claimSecretGift, getPublicProfile, getSignedInAccount } from '@/lib/accounts'
 
 const BADGE_KEY = 'secret-gift'
 export function SecretGift() {
@@ -23,23 +23,48 @@ export function SecretGift() {
   useEffect(() => {
     let active = true
     let timer: number | undefined
+    let scheduledUserId: string | null = null
 
     const scheduleGiftCheck = () => {
+      const account = getSignedInAccount()
+
+      if (!account) {
+        scheduledUserId = null
+        if (timer !== undefined) window.clearTimeout(timer)
+        timer = undefined
+        setVisible(false)
+        return
+      }
+
+      // Account refreshes also emit this event. Do not restart the timer for
+      // the same user, otherwise the 10-second countdown can never finish.
+      if (scheduledUserId === account.id) return
+      scheduledUserId = account.id
+
       if (timer !== undefined) window.clearTimeout(timer)
+      timer = undefined
       setVisible(false)
 
-      const account = getSignedInAccount()
-      if (!account) return
+      const showGiftAfterDelay = () => {
+        if (!active || getSignedInAccount()?.id !== account.id) return
+        timer = window.setTimeout(() => {
+          if (active && getSignedInAccount()?.id === account.id) setVisible(true)
+        }, 10_000)
+      }
 
-      void getMyAccount()
-        .then(({ profile }) => {
-          if (!active || profile.secret_badges?.includes(BADGE_KEY)) return
-
-          timer = window.setTimeout(() => {
-            if (active) setVisible(true)
-          }, 10_000)
+      // This is a public profile read and does not update/dispatch the account
+      // session event, so it cannot recursively reset the timer.
+      void getPublicProfile(account.username)
+        .then((profile) => {
+          if (!active || getSignedInAccount()?.id !== account.id) return
+          if (profile?.secret_badges?.includes(BADGE_KEY)) return
+          showGiftAfterDelay()
         })
-        .catch(() => undefined)
+        .catch(() => {
+          // The server still enforces one-time claims, so a temporary profile
+          // read failure must not make the guaranteed gift disappear forever.
+          showGiftAfterDelay()
+        })
     }
 
     scheduleGiftCheck()
