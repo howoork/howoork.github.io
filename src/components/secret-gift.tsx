@@ -14,9 +14,6 @@ import { Button } from '@/components/ui/button'
 import { claimSecretGift, getMyAccount, getSignedInAccount } from '@/lib/accounts'
 
 const BADGE_KEY = 'secret-gift'
-const ROLL_STORAGE_PREFIX = 'site-secret-gift-last-roll-v1:'
-const ROLL_COOLDOWN_MS = 8 * 60 * 60 * 1000
-
 export function SecretGift() {
   const [visible, setVisible] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -38,24 +35,10 @@ export function SecretGift() {
         .then(({ profile }) => {
           if (!active || profile.secret_badges?.includes(BADGE_KEY)) return
 
-          const storageKey = `${ROLL_STORAGE_PREFIX}${account.id}`
-          let lastRoll = 0
-          try {
-            lastRoll = Number(localStorage.getItem(storageKey) ?? 0)
-          } catch {
-            // The surprise still works when browser storage is unavailable.
-          }
-          if (lastRoll && Date.now() - lastRoll < ROLL_COOLDOWN_MS) return
-
-          try {
-            localStorage.setItem(storageKey, String(Date.now()))
-          } catch {
-            // Continue with the in-memory attempt if storage is unavailable.
-          }
-
           const delay = 10_000 + Math.random() * 10_000
           timer = window.setTimeout(() => {
-            if (active && Math.random() < 0.5) setVisible(true)
+            if (active && Math.random() < 0.7) setVisible(true)
+            else if (active) scheduleGiftCheck()
           }, delay)
         })
         .catch(() => undefined)
